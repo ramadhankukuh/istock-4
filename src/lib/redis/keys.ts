@@ -1,0 +1,20 @@
+export const REDIS_KEYS = {
+  ihsg: "ihsgData",
+  news: "newsItems",
+  macroIndicators: "macroIndicators",
+  macroInflation: "macroInflation",
+  macroHistory: (key: string) => `macroHistory:${key}`,
+  chartHourly: (code: string) => `chartHourly:${code}`,
+  chartIntraday: (code: string) => `chartIntraday:${code}`,
+  stockSearch: (q: string) => `stockSearch:${q.toUpperCase()}`,
+  stockInfoUma: (count: string) => `stockInfoUma:${count}`,
+  stockInfoSuspend: (count: string, type: string | null) =>
+    `stockInfoSuspend:${count}:${type ?? "all"}`,
+  indexSummary: "indexSummary",
+  stockSummary: "stockSummary",
+  netForeign: "netForeign",
+  konglo: "kongloData",
+  swingScreener: "swingScreener",
+  swingScreenerNames: "swingScreener:names",
+  idxLatestTradingSummary: "idx:latest-trading-summary",
+} as const;

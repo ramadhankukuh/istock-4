@@ -1,0 +1,30 @@
+export interface IPO {
+  UW: string;
+  Code: string;
+  CompanyName: string;
+  IPOPrice: string;
+  ReturnD1: string;
+  ReturnD2: string;
+  ReturnD3: string;
+  ReturnD4: string;
+  ReturnD5: string;
+  ReturnD6: string;
+  ReturnD7: string;
+  ReturnT30?: string;
+  ReturnT180?: string;
+  ReturnT360?: string;
+  ListingBoard: string;
+  ListingDate: string;
+  Record: string;
+  Sector?: string;
+  Subsector?: string;
+  LineOfBusiness?: string;
+  NumberOfSharesOffered?: number;
+  PercentOfTotalShares?: number;
+  ParticipantAdmin?: string;
+  Underwriters?: string;
+  WarrantRatio?: number;
+  ExercisePrice?: number | string;
+  OversubscriptionRatio?: number;
+  ShareholdersThroughIPO?: number;
+}

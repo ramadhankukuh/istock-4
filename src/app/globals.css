@@ -1,0 +1,199 @@
+@import "tailwindcss";
+
+/* Tambahkan baris ini tepat di bawah @import untuk menjinakkan Tailwind v4 */
+@variant dark ([data-theme="dark"] &);
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --muted: #64748b;
+  --surface: var(--background);
+  --surface-strong: var(--background);
+  --border: rgba(148, 163, 184, 0.28);
+  --accent: #0f766e;
+  --accent-foreground: #f8fafc;
+  --ring: rgba(15, 118, 110, 0.35);
+  --shadow: none;
+  --shadow-soft: none;
+  --glass: var(--background);
+  --scrollbar-thumb: rgba(100, 116, 139, 0.45);
+  --scrollbar-thumb-hover: rgba(100, 116, 139, 0.7);
+}
+
+[data-theme="dark"] {
+  --background: #121212;
+  --foreground: #e2e8f0;
+  --muted: #94a3b8;
+  --surface: var(--background);
+  --surface-strong: var(--background);
+  --border: rgba(148, 163, 184, 0.18);
+  --accent: #14b8a6;
+  --accent-foreground: #042f2e;
+  --ring: rgba(20, 184, 166, 0.35);
+  --shadow: none;
+  --shadow-soft: none;
+  --glass: var(--background);
+  --scrollbar-thumb: rgba(148, 163, 184, 0.3);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.5);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-space-grotesk);
+}
+
+html {
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(20, 184, 166, 0.12),
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at top right,
+      rgba(59, 130, 246, 0.1),
+      transparent 20%
+    ),
+    linear-gradient(180deg, var(--background), var(--background));
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-space-grotesk), sans-serif;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+@keyframes modal-overlay-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-overlay-enter {
+  animation: modal-overlay-enter 180ms ease-out;
+}
+
+.modal-sheet-enter {
+  animation: modal-sheet-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes badge-text-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.badge-text-up {
+  animation: badge-text-up 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes badge-text-out-up {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+.badge-text-out-up {
+  animation: badge-text-out-up 280ms ease-in forwards;
+}
+
+::selection {
+  background: rgba(20, 184, 166, 0.24);
+  color: var(--foreground);
+}
+
+.glass-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.text-muted {
+  color: var(--muted);
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Scrollbar tipis & mengikuti tema.
+   Chromium/WebKit memakai ::-webkit-scrollbar (6px); jangan set
+   scrollbar-width/color standar di Chromium karena itu akan
+   mengabaikan lebar ::-webkit-scrollbar (thin = 10px). */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Firefox (tidak mendukung ::-webkit-scrollbar): thin + warna tema */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
