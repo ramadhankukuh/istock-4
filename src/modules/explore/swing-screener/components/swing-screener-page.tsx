@@ -6,7 +6,6 @@ import { useSwingScreener } from "../hooks/use-swing-screener";
 import { ScreenerTable } from "./screener-table";
 import { TradeSetupModal } from "./trade-setup-modal";
 import SectionHeading from "@/components/ui/section-heading";
-import { formatWIBFromISO } from "@/lib/utils/date";
 import type { TradeSetup } from "../types";
 
 /**
@@ -27,7 +26,7 @@ export function SwingScreenerPage() {
     <div className="space-y-4">
       <SectionHeading
         title="Swing Trade"
-        updatedAt={formatWIBFromISO(payload?.lastUpdate)}
+        updatedAt={payload?.lastUpdateFormatted}
       />
       {/* Body */}
       {isLoading ? (

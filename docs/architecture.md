@@ -83,8 +83,10 @@ payload tanpa mengubah kontrak response.
 | Fitur | Halaman | API utama | Redis key |
 |---|---|---|---|
 | market overview | `/` | `/api/ihsg`, `/api/macro`, `/api/news`, `/api/stock-summary`, `/api/index-summary`, `/api/stock-info/*` | `ihsgData`, `macroIndicators`, `newsItems`, `stockSummary`, `indexSummary`, `stockInfoUma:<n>`, `stockInfoSuspend:<n>:<type|all>` |
-| explore | `/explore` | `/api/explore`, `/api/screener/swing` | `swingScreener`, `swingScreener:names` |
+| explore | `/explore` | `/api/explore`, `/api/screener/swing` (wajib login — 401 tanpa sesi) | `swingScreener`, `swingScreener:names` |
 | chart | `/chart` | `/api/stock-search`, `/api/chart`, `/api/chart/intraday`, `/api/chart/hourly` | `stockSearch:<QUERY_UPPER>`, `chartIntraday:<CODE>`, `chartHourly:<CODE>` |
+| auth | `/login`, `/settings`, `/forgot-password`, `/reset-password` | `/api/auth/*` (Better Auth) | rate limit di tabel `rate_limit` DB auth |
+| portfolio | `/portfolio` | `/api/portfolio` (GET/POST/PATCH/DELETE, wajib login — 401 tanpa sesi; harga baca `stockSummary`) | `stockSummary` (baca), rate limit `rl:portfolio:<ip>:<window>` |
 | foreign flow | `/tools/foreign-flow` | `/api/net-foreign` | `netForeign` |
 | konglomerasi | `/tools/konglo-tracker` | `/api/konglo` | `kongloData` |
 | news | `/` | `/api/news` | `newsItems` |
@@ -93,5 +95,10 @@ payload tanpa mengubah kontrak response.
 | logo proxy | dipakai lintas fitur | `/api/logo` | tidak ada |
 
 `proxy.ts` dihapus karena gating autentikasi dilakukan client-side melalui
-`AuthProvider`. Redis adalah cache baca; Turso menyimpan histori yang diperlukan
-untuk rolling screener. Key Redis dan response adalah kontrak.
+`authClient.useSession` (Better Auth), sementara API sensitif
+(`/api/screener/swing`, `/api/portfolio`) dijaga server lewat
+`lib/server/require-session.ts` (401 tanpa sesi). Redis adalah cache baca;
+Turso candle DB (`TURSO_*`) menyimpan histori screener, dan DB auth terpisah
+(`AUTH_TURSO_*`) menyimpan user, sesi, akun, verifikasi, rate limit Better Auth,
+serta tabel `portfolio_holding` per user via Drizzle (`lib/db/schema/`).
+Key Redis dan response adalah kontrak.

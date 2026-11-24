@@ -15,6 +15,7 @@ export type StockSummaryItem = {
 
 export type StockSummaryPayload = {
   lastUpdate: string;
+  lastUpdateFormatted: string;
   total: number;
   items: StockSummaryItem[];
 };

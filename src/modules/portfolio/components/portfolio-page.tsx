@@ -1,4 +1,9 @@
+"use client";
+
+import Link from "next/link";
 import { Briefcase } from "lucide-react";
+import { useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -6,52 +11,111 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { authClient } from "@/lib/auth-client";
+import { usePortfolio } from "@/modules/portfolio/hooks/use-portfolio";
+import { HoldingRow } from "@/modules/portfolio/components/holding-row";
+import { HoldingFormModal } from "@/modules/portfolio/components/holding-form-modal";
+import {
+  holdingCost,
+  holdingValue,
+  pnl,
+  pnlPercent,
+  totalSummary,
+} from "@/modules/portfolio/lib/portfolio-math";
+import type { PortfolioHolding } from "@/modules/portfolio/types";
 
-type DummyAsset =
-  | { type: "Saham ID"; ticker: string; name: string; lots: number; avgPrice: number; currentPrice: number }
-  | { type: "Saham US"; ticker: string; name: string; shares: number; avgPrice: number; currentPrice: number }
-  | { type: "Kripto"; ticker: string; name: string; units: number; avgPrice: number; currentPrice: number };
-
-const dummyAssets: DummyAsset[] = [
-  { type: "Saham ID", ticker: "BBCA", name: "Bank Central Asia", lots: 5, avgPrice: 10250, currentPrice: 10400 },
-  { type: "Saham ID", ticker: "BBRI", name: "Bank Rakyat Indonesia", lots: 10, avgPrice: 4850, currentPrice: 4920 },
-  { type: "Saham US", ticker: "AAPL", name: "Apple Inc.", shares: 20, avgPrice: 178, currentPrice: 185 },
-  { type: "Saham US", ticker: "NVDA", name: "NVIDIA Corporation", shares: 10, avgPrice: 820, currentPrice: 795 },
-  { type: "Kripto", ticker: "BTC", name: "Bitcoin", units: 0.5, avgPrice: 62000, currentPrice: 64500 },
-  { type: "Kripto", ticker: "ETH", name: "Ethereum", units: 5, avgPrice: 3200, currentPrice: 3450 },
-];
-
-function getQty(asset: DummyAsset): number {
-  if (asset.type === "Saham ID") return asset.lots * 100;
-  if (asset.type === "Saham US") return asset.shares;
-  return asset.units;
+function GuestPrompt() {
+  return (
+    <div className="rounded-4xl border border-(--border) p-6">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-3">
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Portfolio pribadi kamu
+          </h2>
+          <p className="max-w-xl text-sm text-muted">
+            Simpan aset saham Indonesia, pantau nilai dan P&amp;L secara
+            otomatis. Login untuk mengakses portfolio kamu.
+          </p>
+        </div>
+        <Link
+          href="/login?callbackUrl=%2Fportfolio"
+          className="focus-ring inline-flex shrink-0 items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:opacity-90"
+        >
+          Login untuk akses
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 export default function PortfolioPage() {
-  const totalValue = dummyAssets.reduce((sum, a) => sum + getQty(a) * a.currentPrice, 0);
-  const totalCost = dummyAssets.reduce((sum, a) => sum + getQty(a) * a.avgPrice, 0);
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const isAuthenticated = !!session?.user;
+  const { items, isLoading, error, update, remove } = usePortfolio();
 
-  const totalPnl = totalValue - totalCost;
-  const totalPnlPercent = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+  const [editing, setEditing] = useState<PortfolioHolding | null>(null);
+  const [deleting, setDeleting] = useState<PortfolioHolding | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const summary = totalSummary(items);
+
+  const handleUpdate = async (values: { lots: number; avgPrice: number }) => {
+    if (!editing) return;
+    setActionError(null);
+    await update({ id: editing.id, lots: values.lots, avgPrice: values.avgPrice });
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setActionError(null);
+    try {
+      await remove(deleting.id);
+    } catch (err) {
+      setActionError((err as Error).message || "Gagal menghapus aset.");
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  const header = (
+    <div className="rounded-4xl border border-(--border) bg-(--surface) p-6 shadow-(--shadow) sm:p-8">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--surface-strong)">
+          <Briefcase className="h-5 w-5 text-(--accent)" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            Portfolio
+          </h1>
+          <p className="text-sm text-muted">
+            Pantau aset saham Indonesia kamu dalam satu tempat.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (isSessionPending) {
+    return (
+      <section className="space-y-6">
+        {header}
+        <Skeleton className="h-48 w-full rounded-4xl" />
+      </section>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <section className="space-y-6">
+        {header}
+        <GuestPrompt />
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">
-      {/* Header */}
-      <div className="rounded-4xl border border-(--border) bg-(--surface) p-6 shadow-(--shadow) sm:p-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--surface-strong)">
-            <Briefcase className="h-5 w-5 text-(--accent)" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              Portfolio
-            </h1>
-            <p className="text-sm text-muted">
-              Pantau aset saham ID, saham US, dan kripto dalam satu tempat.
-            </p>
-          </div>
-        </div>
-      </div>
+      {header}
 
       {/* Ringkasan */}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -61,7 +125,7 @@ export default function PortfolioPage() {
           </CardHeader>
           <CardContent>
             <CardTitle className="text-2xl">
-              Rp {totalValue.toLocaleString("id-ID")}
+              Rp {summary.totalValue.toLocaleString("id-ID")}
             </CardTitle>
           </CardContent>
         </Card>
@@ -71,7 +135,7 @@ export default function PortfolioPage() {
           </CardHeader>
           <CardContent>
             <CardTitle className="text-2xl">
-              Rp {totalCost.toLocaleString("id-ID")}
+              Rp {summary.totalCost.toLocaleString("id-ID")}
             </CardTitle>
           </CardContent>
         </Card>
@@ -81,96 +145,126 @@ export default function PortfolioPage() {
           </CardHeader>
           <CardContent>
             <CardTitle
-              className={`text-2xl ${totalPnl >= 0 ? "text-emerald-500" : "text-red-500"}`}
+              className={`text-2xl ${summary.totalPnl >= 0 ? "text-emerald-500" : "text-red-500"}`}
             >
-              {totalPnl >= 0 ? "+" : ""}
-              Rp {totalPnl.toLocaleString("id-ID")}{" "}
+              {summary.totalPnl >= 0 ? "+" : ""}Rp{" "}
+              {summary.totalPnl.toLocaleString("id-ID")}{" "}
               <span className="text-base">
-                ({totalPnlPercent >= 0 ? "+" : ""}
-                {totalPnlPercent.toFixed(2)}%)
+                ({summary.totalPnlPercent >= 0 ? "+" : ""}
+                {summary.totalPnlPercent.toFixed(2)}%)
               </span>
             </CardTitle>
           </CardContent>
         </Card>
       </div>
 
+      {summary.hasMissingPrice && (
+        <p className="text-xs text-muted">
+          Sebagian aset belum punya harga pasar terakhir (bursa belum buka /
+          data belum tersedia) — nilainya belum dihitung di Total Nilai.
+        </p>
+      )}
+
+      {actionError && (
+        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-medium text-red-500">
+          {actionError}
+        </div>
+      )}
+
       {/* Daftar aset */}
       <Card className="border-(--border) bg-(--surface)">
         <CardHeader>
           <CardTitle>Daftar Aset</CardTitle>
-          <CardDescription>
-            Data dummy — tampilan awal untuk monitoring portofolio.
-          </CardDescription>
+          <CardDescription>Aset saham Indonesia milik akun kamu.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="divide-y divide-(--border)">
-            {dummyAssets.map((asset) => {
-              const qty = getQty(asset);
-              const cost = qty * asset.avgPrice;
-              const value = qty * asset.currentPrice;
-              const pnl = value - cost;
-              const pnlPercent = cost > 0 ? (pnl / cost) * 100 : 0;
-
-              const qtyLabel =
-                asset.type === "Saham ID"
-                  ? `${asset.lots} lot`
-                  : asset.type === "Saham US"
-                    ? `${asset.shares} share`
-                    : `${asset.units} unit`;
-
-              return (
-                <div
-                  key={`${asset.type}-${asset.ticker}`}
-                  className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-                          asset.type === "Saham ID"
-                            ? "bg-blue-500"
-                            : asset.type === "Saham US"
-                              ? "bg-purple-500"
-                              : "bg-orange-500"
-                        }`}
-                      />
-                      <p className="truncate text-sm font-semibold">
-                        {asset.ticker}
-                      </p>
-                      <span className="shrink-0 text-[10px] uppercase tracking-wider text-muted">
-                        {asset.type}
-                      </span>
-                    </div>
-                    <p className="truncate text-xs text-muted">{asset.name}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {qtyLabel} @ {asset.avgPrice.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold">
-                      Rp {value.toLocaleString("id-ID")}
-                    </p>
-                    <p
-                      className={`text-xs font-medium ${
-                        pnl >= 0 ? "text-emerald-500" : "text-red-500"
-                      }`}
-                    >
-                      {pnl >= 0 ? "+" : ""}
-                      Rp {pnl.toLocaleString("id-ID")} (
-                      {pnlPercent >= 0 ? "+" : ""}
-                      {pnlPercent.toFixed(2)}%)
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+          ) : error ? (
+            <p className="py-6 text-center text-sm text-red-500">{error}</p>
+          ) : items.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">
+              Belum ada aset. Tambahkan dari halaman Chart.
+            </p>
+          ) : (
+            <div className="divide-y divide-(--border)">
+              {items.map((item) => {
+                const cost = holdingCost(item.lots, item.avgPrice);
+                const value = holdingValue(item.lots, item.currentPrice);
+                return (
+                  <HoldingRow
+                    key={item.id}
+                    symbol={item.symbol}
+                    lots={item.lots}
+                    avgPrice={item.avgPrice}
+                    currentPrice={item.currentPrice}
+                    value={value}
+                    pnl={pnl(cost, value)}
+                    pnlPercent={pnlPercent(cost, value)}
+                    onEdit={() => setEditing(item)}
+                    onDelete={() => setDeleting(item)}
+                  />
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      <p className="text-center text-xs text-muted">
-        Data bersifat dummy — integrasi dengan portofolio riil menyusul.
-      </p>
+      <HoldingFormModal
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title="Edit Aset"
+        symbol={editing?.symbol ?? ""}
+        initialLots={editing?.lots}
+        initialAvgPrice={editing?.avgPrice}
+        submitLabel="Simpan Perubahan"
+        onSubmit={handleUpdate}
+      />
+
+      {deleting && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Hapus ${deleting.symbol}`}
+        >
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setDeleting(null)}
+          />
+          <div className="relative w-full max-w-sm rounded-4xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6">
+            <p className="text-lg font-semibold text-foreground">
+              Hapus {deleting.symbol}?
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              {deleting.lots} lot @ {deleting.avgPrice.toLocaleString("id-ID")}{" "}
+              akan dihapus dari portfolio kamu. Tindakan ini tidak bisa
+              dibatalkan.
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleting(null)}
+                className="focus-ring flex-1 rounded-xl border border-(--border) bg-transparent py-2.5 text-sm font-medium text-foreground transition hover:bg-(--surface-strong)"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="flex-1 rounded-xl bg-red-500 py-2.5 text-sm font-bold text-white transition hover:bg-red-600"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

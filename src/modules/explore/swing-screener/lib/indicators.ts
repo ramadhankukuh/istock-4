@@ -111,7 +111,7 @@ export function computeIndicatorsForTicker(
     (c): c is IdxCandle & { close: number } => c.close != null,
   );
 
-  if (valid.length < screenerConfig.minBars) return null; 
+  if (valid.length < screenerConfig.minBars) return null;
 
   const closes = valid.map((c) => c.close);
   const volumes = valid.map((c) => c.volume ?? 0);

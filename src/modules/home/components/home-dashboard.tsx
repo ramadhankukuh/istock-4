@@ -19,7 +19,6 @@ import { useMacro } from "@/modules/home/macro/hooks/use-macro";
 import { useStockSummary } from "@/modules/home/top-movers/hooks/use-stock-summary";
 import { useIndexSummary } from "@/modules/home/hooks/use-index-summary";
 import { generateLeaderboards } from "@/modules/home/top-movers/lib/stock-summary-leaderboards";
-import { formatWIBFromISO } from "@/lib/utils/date";
 import type { StockSummaryItem } from "@/modules/home/types";
 
 function BoardSkeletonCard() {
@@ -179,7 +178,7 @@ export default function HomeDashboard() {
       <div className="space-y-3">
         <SectionHeading
           title="Top Movers"
-          updatedAt={formatWIBFromISO(stockSummary?.lastUpdate)}
+          updatedAt={stockSummary?.lastUpdateFormatted}
         />
 
         {summaryLoading ? (
@@ -299,7 +298,7 @@ export default function HomeDashboard() {
       <div className="space-y-3">
         <SectionHeading
           title="Sector & Indeks"
-          updatedAt={formatWIBFromISO(indexSummary?.lastUpdate)}
+          updatedAt={indexSummary?.lastUpdateFormatted}
         />
 
         {indexLoading ? (

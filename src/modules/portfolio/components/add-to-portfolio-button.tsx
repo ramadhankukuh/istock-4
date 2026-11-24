@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { X } from "lucide-react";
-import { useModalBehavior } from "@/hooks/use-modal-behavior";
+import { useState } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";import { authClient } from "@/lib/auth-client";
+import { addHolding } from "@/modules/portfolio/services/portfolio.client";
+import { HoldingFormModal } from "@/modules/portfolio/components/holding-form-modal";
 
 type Props = {
   symbol: string;
@@ -11,30 +12,34 @@ type Props = {
 
 /**
  * Tombol "Add to Your Portfolio" — membuka modal input jumlah lot & harga
- * rata-rata. Submit saat ini hanya console.log + toast sukses karena halaman
- * /portfolio masih dummy data.
+ * rata-rata. Belum login → diarahkan ke /login; login → POST /api/portfolio
+ * (simbol sama otomatis digabung dengan rata-rata baru di server).
  */
 export function AddToPortfolioButton({ symbol, price }: Props) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const { data: session, isPending } = authClient.useSession();
   const [open, setOpen] = useState(false);
-  const [lots, setLots] = useState("1");
-  const [avgPrice, setAvgPrice] = useState(
-    price && Number.isFinite(price) ? String(price) : "",
-  );
   const [toast, setToast] = useState<string | null>(null);
 
-  useModalBehavior(open, () => setOpen(false));
+  const handleOpen = () => {
+    if (isPending) return;
+    if (!session?.user) {
+      const callbackUrl = searchParams.toString()
+        ? `${pathname}?${searchParams.toString()}`
+        : pathname;
+      router.push(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+      return;
+    }
+    setOpen(true);
+  };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    // TODO: persist ke backend/portfolio store saat data layer portfolio sudah ada.
-    console.log("Add to portfolio:", {
-      symbol,
-      lots: Number(lots),
-      avgPrice: Number(avgPrice),
-    });
-    setOpen(false);
+  const handleSubmit = async (values: { lots: number; avgPrice: number }) => {
+    await addHolding({ symbol, lots: values.lots, avgPrice: values.avgPrice });
     setToast(
-      `Ditambahkan: ${symbol} (${lots || 0} lot @ ${avgPrice || "-"})`,
+      `Ditambahkan: ${symbol} (${values.lots} lot @ ${values.avgPrice.toLocaleString("id-ID")})`,
     );
     window.setTimeout(() => setToast(null), 3000);
   };
@@ -43,10 +48,7 @@ export function AddToPortfolioButton({ symbol, price }: Props) {
     <>
       <button
         type="button"
-        onClick={() => {
-          setAvgPrice(price && Number.isFinite(price) ? String(price) : "");
-          setOpen(true);
-        }}
+        onClick={handleOpen}
         className="w-full rounded-xl bg-emerald-500 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600 active:scale-[0.99]"
       >
         Add to Your Portfolio
@@ -58,87 +60,15 @@ export function AddToPortfolioButton({ symbol, price }: Props) {
         </div>
       )}
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Tambah ${symbol} ke portfolio`}
-        >
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-
-          {/* Panel */}
-          <div className="relative w-full max-w-sm rounded-4xl border border-(--border) bg-(--surface) p-5 shadow-(--shadow) sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-lg font-semibold text-foreground">
-                  Add to Your Portfolio
-                </p>
-                <p className="text-sm text-muted">{symbol}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-(--border) bg-(--surface-strong) text-foreground transition hover:bg-(--surface-strong)/80"
-                aria-label="Tutup"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="portfolio-lots"
-                  className="block text-xs font-medium text-muted"
-                >
-                  Jumlah Lot
-                </label>
-                <input
-                  id="portfolio-lots"
-                  type="number"
-                  min={1}
-                  step={1}
-                  required
-                  value={lots}
-                  onChange={(e) => setLots(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-(--border) bg-(--surface-strong) px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-(--ring)"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="portfolio-avg-price"
-                  className="block text-xs font-medium text-muted"
-                >
-                  Harga Rata-rata
-                </label>
-                <input
-                  id="portfolio-avg-price"
-                  type="number"
-                  min={0}
-                  step="any"
-                  required
-                  value={avgPrice}
-                  onChange={(e) => setAvgPrice(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-(--border) bg-(--surface-strong) px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-(--ring)"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-emerald-500 py-3 text-sm font-bold text-white transition hover:bg-emerald-600"
-              >
-                Simpan
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      <HoldingFormModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Add to Your Portfolio"
+        symbol={symbol}
+        initialAvgPrice={price ?? undefined}
+        submitLabel="Simpan"
+        onSubmit={handleSubmit}
+      />
     </>
   );
 }

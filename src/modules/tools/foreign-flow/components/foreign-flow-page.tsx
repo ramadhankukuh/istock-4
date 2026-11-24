@@ -5,7 +5,6 @@ import { useForeignFlow } from "@/modules/tools/foreign-flow/hooks/use-foreign-f
 import Filters from "@/modules/tools/foreign-flow/components/foreign-flow-filters";
 import Summary from "@/modules/tools/foreign-flow/components/foreign-flow-summary";
 import Table from "@/modules/tools/foreign-flow/components/foreign-flow-table";
-import { formatWIBFromISO } from "@/lib/utils/date";
 
 export default function ForeignFlowPage() {
   const { theme } = useTheme();
@@ -59,7 +58,7 @@ export default function ForeignFlowPage() {
           <div className="flex flex-wrap gap-2 text-xs text-muted">
             <div className="inline-flex items-center gap-2">{dateRange}</div>
             <div className="inline-flex items-center gap-2">
-              {formatWIBFromISO(payload?.lastUpdate) ?? "-"}
+              {payload?.lastUpdateFormatted ?? "-"}
             </div>
           </div>
         </div>

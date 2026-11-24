@@ -1,6 +1,7 @@
 "use client";
 
-import { signIn, signOut, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import {
   LockKeyhole,
@@ -9,6 +10,7 @@ import {
   FileText,
   ExternalLink,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,10 +19,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
 import { useTheme } from "@/components/providers/theme-provider";
 import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
 import GoogleIcon from "@/components/icons/google-icon";
+import { LinkedAccountsCard } from "@/modules/auth/components/linked-accounts-card";
+import { ChangePasswordCard } from "@/modules/auth/components/change-password-card";
 import { features, securityPoints } from "@/modules/auth/data";
 
 function getInitials(name: string | null | undefined): string {
@@ -33,12 +37,57 @@ function getInitials(name: string | null | undefined): string {
 }
 
 export default function SettingsPage() {
-  const { status, data: session } = useSession();
+  const { data: session, isPending } = authClient.useSession();
   const { theme } = useTheme();
+  const router = useRouter();
 
-  const isAuthenticated = status === "authenticated";
+  const isAuthenticated = !!session?.user;
   const user = session?.user;
   const initials = getInitials(user?.name);
+
+  // Daftar metode login user — dipakai untuk memilih mode kartu keamanan.
+  const [accountProviderIds, setAccountProviderIds] = useState<string[] | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    authClient
+      .listAccounts()
+      .then((result) => {
+        if (cancelled) return;
+        const { data } = result;
+        setAccountProviderIds(
+          data ? data.map((account) => account.providerId) : [],
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setAccountProviderIds([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  const hasCredentialAccount =
+    accountProviderIds?.includes("credential") ?? false;
+
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    router.push("/");
+  };
+
+  if (isPending) {
+    return (
+      <section className="space-y-6 pt-4">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-20 w-20 animate-pulse rounded-full bg-(--surface-strong)" />
+          <div className="h-5 w-40 animate-pulse rounded bg-(--surface-strong)" />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">
@@ -46,6 +95,7 @@ export default function SettingsPage() {
       {isAuthenticated ? (
         <div className="flex flex-col items-center gap-2 pt-4">
           {user?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- avatar eksternal (Google), ukuran kecil & sudah terkualifikasi
             <img
               src={user.image}
               alt={user?.name ?? "Profile"}
@@ -77,11 +127,25 @@ export default function SettingsPage() {
             <CardContent className="space-y-5">
               <Button
                 className="w-full gap-3 py-2.5"
-                onClick={() => signIn("google", { callbackUrl: "/settings" })}
+                onClick={() =>
+                  authClient.signIn.social({
+                    provider: "google",
+                    callbackURL: "/settings",
+                  })
+                }
               >
                 <GoogleIcon className="h-5 w-5 shrink-0" />
                 <span>Login dengan Google</span>
               </Button>
+              <p className="text-center text-xs text-muted">
+                Belum punya akun?{" "}
+                <Link
+                  href="/login"
+                  className="font-medium underline underline-offset-2 hover:text-foreground"
+                >
+                  Masuk / daftar dengan email
+                </Link>
+              </p>
               <div className="border-t border-(--border) pt-4">
                 <p className="text-center text-xs text-muted">
                   Dengan login, kamu menyetujui data dasar (nama &amp; email)
@@ -125,6 +189,16 @@ export default function SettingsPage() {
             ))}
           </div>
         </div>
+      )}
+
+      {isAuthenticated && user && (
+        <>
+          <LinkedAccountsCard />
+          <ChangePasswordCard
+            email={user.email}
+            hasCredential={hasCredentialAccount}
+          />
+        </>
       )}
 
       {/* Tampilan */}
@@ -178,10 +252,7 @@ export default function SettingsPage() {
 
       {isAuthenticated && (
         <div className="flex justify-center pb-8">
-          <Button
-            variant="outline"
-            onClick={() => signOut({ callbackUrl: "/settings" })}
-          >
+          <Button variant="outline" onClick={handleSignOut}>
             <LogOut className="h-4 w-4" />
             Logout
           </Button>
@@ -190,3 +261,4 @@ export default function SettingsPage() {
     </section>
   );
 }
+

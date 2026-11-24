@@ -15,11 +15,3 @@ export function formatWIB(date: Date) {
 
   return `${get("day")}/${get("month")}/${get("year")} ${get("hour")}:${get("minute")}:${get("second")} WIB`;
 }
-
-/** ISO string -> "dd/mm/yyyy HH:mm:ss WIB"; undefined bila kosong/tidak valid. */
-export function formatWIBFromISO(iso?: string | null): string | undefined {
-  if (!iso) return undefined;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return undefined;
-  return formatWIB(date);
-}

@@ -8,8 +8,12 @@ const envSchema = z.object({
   TURSO_AUTH_TOKEN: z.string().optional().default(""),
   GOOGLE_CLIENT_ID: z.string().optional().default(""),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
-  AUTH_SECRET: z.string().optional().default(""),
-  NEXTAUTH_SECRET: z.string().optional().default(""),
+  BETTER_AUTH_SECRET: z.string().optional().default(""),
+  BETTER_AUTH_URL: z.string().optional().default(""),
+  AUTH_TURSO_DATABASE_URL: z.string().optional().default(""),
+  AUTH_TURSO_AUTH_TOKEN: z.string().optional().default(""),
+  RESEND_API_KEY: z.string().optional().default(""),
+  EMAIL_FROM: z.string().optional().default(""),
   CRON_SECRET: z.string().optional().default(""),
 });
 
@@ -23,6 +27,11 @@ export const env = {
   tursoAuthToken: parsedEnv.TURSO_AUTH_TOKEN,
   googleClientId: parsedEnv.GOOGLE_CLIENT_ID,
   googleClientSecret: parsedEnv.GOOGLE_CLIENT_SECRET,
-  authSecret: parsedEnv.AUTH_SECRET || parsedEnv.NEXTAUTH_SECRET,
+  betterAuthSecret: parsedEnv.BETTER_AUTH_SECRET,
+  betterAuthUrl: parsedEnv.BETTER_AUTH_URL,
+  authTursoDatabaseUrl: parsedEnv.AUTH_TURSO_DATABASE_URL,
+  authTursoAuthToken: parsedEnv.AUTH_TURSO_AUTH_TOKEN,
+  resendApiKey: parsedEnv.RESEND_API_KEY,
+  emailFrom: parsedEnv.EMAIL_FROM,
   cronSecret: parsedEnv.CRON_SECRET,
 };

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import {
   LogOut,
   Shield,
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/providers/theme-provider";
 import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
 import GoogleIcon from "@/components/icons/google-icon";
+import { authClient } from "@/lib/auth-client";
 import { useModalBehavior } from "@/hooks/use-modal-behavior";
 
 function getInitials(name: string | null | undefined): string {
@@ -34,13 +35,27 @@ export function ProfileDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { status, data: session } = useSession();
+  const { data: session } = authClient.useSession();
   const { theme } = useTheme();
   const panelRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
-  const isAuthenticated = status === "authenticated";
+  const isAuthenticated = !!session?.user;
   const user = session?.user;
   const initials = getInitials(user?.name);
+
+  const handleGoogleSignIn = () => {
+    authClient.signIn.social({
+      provider: "google",
+      callbackURL: window.location.pathname,
+    });
+  };
+
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    onClose();
+    router.push("/");
+  };
 
   useModalBehavior(open, onClose, { lockScroll: false });
 
@@ -96,6 +111,7 @@ export function ProfileDialog({
               {isAuthenticated ? (
                 <div className="flex flex-col items-center gap-2">
                   {user?.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- avatar eksternal (Google), ukuran kecil & sudah terkualifikasi
                     <img
                       src={user.image}
                       alt={user?.name ?? "Profile"}
@@ -131,14 +147,22 @@ export function ProfileDialog({
                   {/* Login button */}
                   <Button
                     className="w-full gap-3 py-2.5 text-sm"
-                    onClick={() =>
-                      signIn("google", { callbackUrl: window.location.pathname })
-                    }
+                    onClick={handleGoogleSignIn}
                   >
                     <GoogleIcon className="h-5 w-5 shrink-0" />
                     <span>Login dengan Google</span>
                   </Button>
                   <p className="mt-3 text-center text-[11px] text-muted">
+                    atau{" "}
+                    <Link
+                      href={`/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`}
+                      onClick={onClose}
+                      className="underline underline-offset-2 hover:text-foreground"
+                    >
+                      masuk dengan email
+                    </Link>
+                  </p>
+                  <p className="mt-2 text-center text-[11px] text-muted">
                     Dengan sign in, kamu setuju dengan{" "}
                     <Link
                       href="/syarat-ketentuan"
@@ -209,10 +233,7 @@ export function ProfileDialog({
 
               {isAuthenticated && (
                 <div className="flex justify-center">
-                  <Button
-                    variant="outline"
-                    onClick={() => signOut({ callbackUrl: "/" })}
-                  >
+                  <Button variant="outline" onClick={handleSignOut}>
                     <LogOut className="h-4 w-4" />
                     Logout
                   </Button>

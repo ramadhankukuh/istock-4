@@ -1,6 +1,7 @@
 import "server-only";
 
 import { redis } from "@/lib/redis/redis";
+import { formatWIB } from "@/lib/utils/date";
 import { getForeignFlowCandles } from "@/lib/db/candles.repository";
 import { REDIS_KEYS } from "@/lib/redis/keys";
 import type {
@@ -69,6 +70,7 @@ export async function updateNetForeignCache(days: number = MAX_DAYS) {
 
   const payload: NetForeignPayload = {
     lastUpdate: new Date().toISOString(),
+    lastUpdateFormatted: formatWIB(new Date()),
     totalDays: data.length,
     requestedDays: days,
     data,
@@ -100,6 +102,7 @@ export async function forceRefreshNetForeignCache(days: number = MAX_DAYS) {
 
   const payload: NetForeignPayload = {
     lastUpdate: new Date().toISOString(),
+    lastUpdateFormatted: formatWIB(new Date()),
     totalDays: data.length,
     requestedDays: days,
     data,

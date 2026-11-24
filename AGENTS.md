@@ -25,12 +25,12 @@
 
 | Hal | Detail |
 |---|---|
-| Framework | **Next.js 16** (App Router). `params`/`searchParams` adalah **Promise**. `middleware.ts` → `proxy.ts` (proyek ini **tidak memakai** proxy; gating login dilakukan di client lewat `AuthProvider`) |
+| Framework | **Next.js 16** (App Router). `params`/`searchParams` adalah **Promise**. `middleware.ts` → `proxy.ts` (proyek ini **tidak memakai** proxy; gating login dilakukan di client lewat `authClient.useSession`, dan API sensitif dijaga server lewat `lib/server/require-session.ts`) |
 | React | **19** dengan **React Compiler aktif** (`babel-plugin-react-compiler`). Jangan menambah `useMemo/useCallback` “asal”, jangan mutasi nilai saat render, jangan membaca `ref.current` saat render |
 | Styling | **Tailwind v4** + CSS variable token (lihat bagian 8) |
-| Auth | NextAuth v4 (Google, JWT) — `src/auth.ts`, `app/api/auth/[...nextauth]` |
+| Auth | **Better Auth** (email+password + Google, verifikasi email wajib) — `src/auth.ts`, `app/api/auth/[...all]`, client `lib/auth-client.ts`; email via **Resend** (`lib/email/`) |
 | Data | Yahoo Finance (`yahoo-finance2`), IDX (Trading Summary, Index Summary, UMA, Suspend), RSS, JSON GitHub |
-| Penyimpanan | **Redis** = cache baca untuk FE. **Turso (libSQL)** = histori candle IDX (±250 hari/ticker) untuk Swing Screener & Foreign Flow |
+| Penyimpanan | **Redis** = cache baca untuk FE. **Turso (libSQL)** = histori candle IDX (±250 hari/ticker) untuk Swing Screener & Foreign Flow **+ DB auth & portfolio terpisah** (`AUTH_TURSO_*`, akses via Drizzle ORM, schema di `lib/db/schema/`) |
 | Grafik | `lightweight-charts` (chart trading), `recharts` (grafik lain) |
 | Animasi/Ikon | `framer-motion`, `lucide-react` |
 | Validasi | `zod` |
@@ -49,10 +49,11 @@ src/
 │  ├─ <halaman>/page.tsx        merender 1 komponen fitur
 │  ├─ tools/<slug>/page.tsx     merender 1 komponen tool
 │  ├─ layout.tsx  loading.tsx  globals.css
-├─ auth.ts                      konfigurasi NextAuth
+├─ auth.ts                      konfigurasi Better Auth (tanpa "server-only": CLI memuatnya)
+├─ auth-client.ts               createAuthClient() untuk browser ("use client")
 ├─ components/                  SHARED, tidak tahu domain fitur
 │  ├─ layout/                   site-shell, profile-dialog
-│  ├─ providers/                auth-provider, theme-provider
+│  ├─ providers/                theme-provider
 │  ├─ icons/                    google-icon
 │  ├─ charts/                   mini-sparkline, trading-style-chart/
 │  └─ ui/                       accordion, badge, button, card, section-heading,
@@ -63,15 +64,6 @@ src/
 └─ types/                       tipe lintas modul (chart.ts)
 docs/                           dokumentasi (jangan taruh doc di root)
 ```
-
-> **Bedanya `modules/chart/` vs `components/charts/`:**
-> - `modules/chart/` = seluruh halaman `/chart` (komponen, hook, service milik halaman itu).
-> - `components/charts/` = komponen chart **generik** yang dipakai lebih dari satu modul
->   (`TradingStyleChart`, `MiniSparkline`); tidak boleh mengimpor dari `modules/*`.
-> - `types/chart.ts` = tipe data chart yang dipakai lintas modul/komponen shared
->   (`CandlePoint`, `ChartRange`, `ChartStyle`, `IntradayPoint`, `HourlyPoint`,
->   `TradeSetupOverlay`). Tipe yang hanya dipakai satu modul hidup di modul itu
->   (mis. `IntradayResponse`/`HourlyResponse` di `modules/chart/types.ts`).
 
 ### 2.1 Daftar modul & kepemilikan
 
@@ -92,9 +84,10 @@ docs/                           dokumentasi (jangan taruh doc di root)
 | Path | Isi |
 |---|---|
 | `lib/redis/` | `redis.ts` (client), `keys.ts` (`REDIS_KEYS`), `ttl.ts` (`REDIS_TTL`), `cache.ts` (`readThrough`) |
-| `lib/db/` | `turso.ts`, `candles.repository.ts` |
+| `lib/db/` | `turso.ts` (DB candle), `candles.repository.ts`, `auth-db.ts` (Drizzle client DB auth), `schema/` (tabel Better Auth + portfolio) |
+| `lib/email/` | `resend.ts` (client Resend), `auth-emails.ts` (verifikasi & reset), `templates.ts` (template HTML murni) |
 | `lib/idx/` | `idx-client.ts` (fetch & mapping IDX Trading Summary), `types.ts` |
-| `lib/server/` | **Infrastruktur generik server saja:** `cron-auth.ts`, `trading-day-guard.ts`, `imagekit-proxy.ts`. **Bukan** tempat handler modul |
+| `lib/server/` | **Infrastruktur generik server saja:** `cron-auth.ts`, `trading-day-guard.ts`, `imagekit-proxy.ts`, `require-session.ts` (sesi Better Auth untuk route API). **Bukan** tempat handler modul |
 | `lib/api/client.ts` | `getJson<T>()` untuk fetch dari client |
 | `lib/constants/` | `http.ts` (User-Agent), `idx.ts` (URL & header IDX) |
 | `lib/data/` | `trade-holidays.json` (data libur bursa) |
@@ -311,7 +304,6 @@ Perbarui `lib/data/trade-holidays.json` **setiap tahun** sebelum Desember. Data 
 ## 8. UI & styling
 
 - **Token warna lewat CSS variable**, bukan hex: `bg-(--surface)`, `bg-(--surface-strong)`, `border-(--border)`, `ring-(--ring)`, `text-(--accent)`, `shadow-(--shadow-soft)`, `text-foreground`, `text-muted`. Dark mode lewat variable di `globals.css` — jangan tulis `dark:` untuk warna yang sudah ada token-nya.
-- Token `--nav-glass-*` (`--nav-glass-bg/border/highlight/shadow/active`) khusus navbar bawah mobile "liquid glass" (kelas `.nav-glass`, `.nav-glass-active` di `globals.css`). **Jangan ubah `--glass` untuk keperluan nav** — token itu dipakai header.
 - Sintaks Tailwind v4: `bg-(--surface)` (kurung), bukan `bg-[var(--surface)]`.
 - Gabungkan class kondisional dengan `cn()` (`lib/utils/cn.ts`).
 - Pola yang sering muncul — **pakai class persis ini bila membuat yang serupa**:

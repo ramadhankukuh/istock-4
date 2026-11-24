@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatCompactRupiah } from "@/lib/utils/format";
-import { formatWIBFromISO } from "@/lib/utils/date";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import type { NetForeignPayload } from "@/modules/tools/foreign-flow/types";
 import type { FlowMode } from "@/modules/tools/foreign-flow/types";
@@ -70,8 +69,8 @@ export default function Summary({
           <h3 className="text-2xl">{loading ? "Memuat" : "Siap"}</h3>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted">
-          <p>{formatWIBFromISO(payload?.lastUpdate) ?? "-"}</p>
-          <p>Update terakhir: {formatWIBFromISO(payload?.lastUpdate) ?? "-"}</p>
+          <p>{payload?.lastUpdateFormatted ?? "-"}</p>
+          <p>Update terakhir: {payload?.lastUpdateFormatted ?? "-"}</p>
         </CardContent>
       </Card>
     </div>

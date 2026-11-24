@@ -11,6 +11,7 @@ import {
   type IdxRow,
 } from "@/lib/idx/idx-client";
 
+import { formatWIB } from "@/lib/utils/date";
 import { REDIS_KEYS } from "@/lib/redis/keys";
 
 function toNumber(value: unknown) {
@@ -61,6 +62,7 @@ export async function fetchAndCacheStockSummary(): Promise<StockSummaryPayload> 
 
   const payload: StockSummaryPayload = {
     lastUpdate: new Date().toISOString(),
+    lastUpdateFormatted: formatWIB(new Date()),
     total: source.recordsTotal || items.length,
     items,
   };

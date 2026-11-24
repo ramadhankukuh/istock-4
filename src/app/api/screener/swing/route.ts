@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
+import { getSession, unauthenticatedResponse } from "@/lib/server/require-session";
 import { getSwingScreenerCache } from "@/modules/explore/swing-screener/services/screener-update.service";
 
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/screener/swing
+ * GET /api/screener/swing — wajib login (401 bila tanpa sesi).
  *
  * Baca hasil screening dari Redis (data layer — diisi oleh pipeline cron).
  * Dipakai hook `useSwingScreener` di halaman /explore.
  */
 export async function GET() {
+  const session = await getSession();
+  if (!session) return unauthenticatedResponse();
+
   try {
     const payload = await getSwingScreenerCache();
 

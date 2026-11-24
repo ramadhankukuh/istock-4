@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Space_Grotesk } from "next/font/google";
-import { AuthProvider } from "@/components/providers/auth-provider";
 import { SiteShell } from "@/components/layout/site-shell";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import "./globals.css";
@@ -36,9 +35,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <AuthProvider>
-            <SiteShell>{children}</SiteShell>
-          </AuthProvider>
+          <SiteShell>{children}</SiteShell>
         </ThemeProvider>
       </body>
     </html>

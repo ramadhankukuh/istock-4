@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSession } from "next-auth/react";
 import { ArrowRight } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwingScreenerPage } from "@/modules/explore/swing-screener/components/swing-screener-page";
 import SectionHeading from "@/components/ui/section-heading";
@@ -10,10 +10,12 @@ import SectionHeading from "@/components/ui/section-heading";
 /**
  * Swing Trade Screener di halaman /explore, dengan gating login sendiri:
  * belum login → prompt login; sudah login → tabel + modal setup penuh.
+ * Data endpoint juga dijaga server (401 tanpa sesi).
  */
 export function SwingTradePreview() {
-  const { status } = useSession();
-  const loading = status === "loading";
+  const { data: session, isPending } = authClient.useSession();
+  const loading = isPending;
+  const isAuthenticated = !!session?.user;
 
   if (loading) {
     return (
@@ -26,7 +28,7 @@ export function SwingTradePreview() {
     );
   }
 
-  if (status !== "authenticated") {
+  if (!isAuthenticated) {
     return (
       <div className="space-y-4">
         <SectionHeading title="Swing Trade" showInfo={false} />

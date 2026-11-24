@@ -28,9 +28,14 @@ Ingest screener harus selesai sebelum publish. Semua endpoint cron memakai
 | `swingScreener` | 3 hari |
 | `idx:latest-trading-summary` | 2 hari |
 | `indexSummary`, `stockSummary`, `netForeign`, `kongloData`, `swingScreener:names` | tanpa TTL |
-| `rl:<prefix>:<ip>:<window>` | rate-limit window |
+| `rl:<prefix>:<ip>:<window>` | rate-limit window (`rl:portfolio:*` dipakai tulis `/api/portfolio`) |
 
-Tabel Turso `candles` menyimpan candle OHLCV per ticker dan tanggal trading
+Tabel Turso DB **auth** (`AUTH_TURSO_*`, terpisah dari DB candle): `user`,
+`session`, `account`, `verification`, `rate_limit` (schema Better Auth) dan
+`portfolio_holding` (saham IDX per user, unique `(user_id, symbol)`).
+Di-push dengan `npm run db:push` memakai `drizzle.config.ts`.
+
+Tabel Turso DB **candle** `candles` menyimpan candle OHLCV per ticker dan tanggal trading
 (`ticker`, `date`, `open`, `high`, `low`, `close`, `volume`, `value`,
 `foreign_net`) dengan primary key `(ticker, date)`. Rolling window
 diatur `historyDays: 250` di `screener-config.ts`.

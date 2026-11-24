@@ -18,6 +18,9 @@ export function useSwingScreener() {
       setError(null);
 
       const res = await fetch("/api/screener/swing", { signal });
+      if (res.status === 401) {
+        throw new Error("Silakan login untuk melihat Swing Trade.");
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = (await res.json()) as SwingScreenerPayload;
@@ -25,7 +28,8 @@ export function useSwingScreener() {
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
         setError(
-          "Data screener belum tersedia. Jalankan update atau coba lagi nanti.",
+          (err as Error).message ||
+            "Data screener belum tersedia. Jalankan update atau coba lagi nanti.",
         );
       }
     } finally {

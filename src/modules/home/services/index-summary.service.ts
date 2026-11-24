@@ -20,6 +20,8 @@ const SECTOR_CODES = new Set([
   "IDXTRANS",
 ]);
 
+import { formatWIB } from "@/lib/utils/date";
+
 export type IhsgSummary = {
   marketCap: number;
   value: number;
@@ -29,6 +31,7 @@ export type IhsgSummary = {
 
 export type IndexSummaryPayload = {
   lastUpdate: string;
+  lastUpdateFormatted: string;
   data: Array<Record<string, unknown>>;
   sector: Array<Record<string, unknown>>;
   index: Array<Record<string, unknown>>;
@@ -82,6 +85,7 @@ export async function fetchAndCacheIndexSummary(): Promise<IndexSummaryPayload> 
 
   const payload: IndexSummaryPayload = {
     lastUpdate: new Date().toISOString(),
+    lastUpdateFormatted: formatWIB(new Date()),
     data,
     ...categorizedData,
     ihsgSummary,
