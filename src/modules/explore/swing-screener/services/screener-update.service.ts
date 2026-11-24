@@ -3,7 +3,6 @@ import "server-only";
 import { redis } from "@/lib/redis/redis";
 import { REDIS_KEYS } from "@/lib/redis/keys";
 import { REDIS_TTL } from "@/lib/redis/ttl";
-import { formatWIB } from "@/lib/utils/date";
 import {
   getTradingDaysBetween,
   toWIBDateString,
@@ -173,7 +172,6 @@ export async function publishSwingScreener(): Promise<SwingScreenerPayload> {
 
   const payload: SwingScreenerPayload = {
     lastUpdate: new Date().toISOString(),
-    lastUpdateFormatted: formatWIB(new Date()),
     total: results.length,
     passedCount: passedResults.length,
     results,

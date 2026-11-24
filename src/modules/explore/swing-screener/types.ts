@@ -75,7 +75,6 @@ export type SwingScreenerSummary = {
 /** Payload yang dicache di Redis dan dibaca halaman /explore. */
 export type SwingScreenerPayload = {
   lastUpdate: string;
-  lastUpdateFormatted: string;
   total: number;
   passedCount: number;
   results: SwingScreenerResult[];

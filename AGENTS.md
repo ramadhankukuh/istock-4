@@ -64,6 +64,15 @@ src/
 docs/                           dokumentasi (jangan taruh doc di root)
 ```
 
+> **Bedanya `modules/chart/` vs `components/charts/`:**
+> - `modules/chart/` = seluruh halaman `/chart` (komponen, hook, service milik halaman itu).
+> - `components/charts/` = komponen chart **generik** yang dipakai lebih dari satu modul
+>   (`TradingStyleChart`, `MiniSparkline`); tidak boleh mengimpor dari `modules/*`.
+> - `types/chart.ts` = tipe data chart yang dipakai lintas modul/komponen shared
+>   (`CandlePoint`, `ChartRange`, `ChartStyle`, `IntradayPoint`, `HourlyPoint`,
+>   `TradeSetupOverlay`). Tipe yang hanya dipakai satu modul hidup di modul itu
+>   (mis. `IntradayResponse`/`HourlyResponse` di `modules/chart/types.ts`).
+
 ### 2.1 Daftar modul & kepemilikan
 
 | Modul | Halaman | Catatan |
@@ -302,6 +311,7 @@ Perbarui `lib/data/trade-holidays.json` **setiap tahun** sebelum Desember. Data 
 ## 8. UI & styling
 
 - **Token warna lewat CSS variable**, bukan hex: `bg-(--surface)`, `bg-(--surface-strong)`, `border-(--border)`, `ring-(--ring)`, `text-(--accent)`, `shadow-(--shadow-soft)`, `text-foreground`, `text-muted`. Dark mode lewat variable di `globals.css` — jangan tulis `dark:` untuk warna yang sudah ada token-nya.
+- Token `--nav-glass-*` (`--nav-glass-bg/border/highlight/shadow/active`) khusus navbar bawah mobile "liquid glass" (kelas `.nav-glass`, `.nav-glass-active` di `globals.css`). **Jangan ubah `--glass` untuk keperluan nav** — token itu dipakai header.
 - Sintaks Tailwind v4: `bg-(--surface)` (kurung), bukan `bg-[var(--surface)]`.
 - Gabungkan class kondisional dengan `cn()` (`lib/utils/cn.ts`).
 - Pola yang sering muncul — **pakai class persis ini bila membuat yang serupa**:

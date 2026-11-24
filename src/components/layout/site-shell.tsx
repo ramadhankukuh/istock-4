@@ -147,13 +147,13 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
       {!isToolPage && (
       /* ── Mobile bottom navbar ── */
-      <nav className="fixed inset-x-4 bottom-4 z-40 sm:inset-x-8 md:hidden">
-        <div className="mx-auto max-w-2xl rounded-4xl border border-(--border)/80 bg-(--glass) p-1.5 shadow-(--shadow) shadow-black/3 backdrop-blur-3xl backdrop-saturate-150">
+      <nav className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 sm:inset-x-8 md:hidden">
+        <div className="nav-glass mx-auto max-w-2xl rounded-4xl p-1.5">
           <div className="relative grid grid-cols-5">
             {activeNavIndex >= 0 ? (
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-y-0.5 left-0 rounded-[1.45rem] bg-foreground/90 shadow-(--shadow-soft) motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
+                className="nav-glass-active pointer-events-none absolute inset-y-0.5 left-0 rounded-[1.45rem] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
                 style={{
                   width: `${100 / navItems.length}%`,
                   transform: `translateX(${activeNavIndex * 100}%)`,
@@ -185,9 +185,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative z-10 flex flex-col items-center gap-1 rounded-[1.3rem] px-2 py-2 text-[11px] font-medium transition-colors",
+                    "relative z-10 flex flex-col items-center gap-1 rounded-[1.3rem] px-2 py-2 text-[11px] font-medium transition-colors active:scale-95",
                     active
-                      ? "text-background"
+                      ? "text-foreground"
                       : "text-muted hover:text-foreground",
                   )}
                 >

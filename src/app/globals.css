@@ -16,6 +16,11 @@
   --shadow: none;
   --shadow-soft: none;
   --glass: var(--background);
+  --nav-glass-bg: rgba(255, 255, 255, 0.55);
+  --nav-glass-border: rgba(255, 255, 255, 0.65);
+  --nav-glass-highlight: rgba(255, 255, 255, 0.9);
+  --nav-glass-shadow: 0 10px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --nav-glass-active: rgba(15, 23, 42, 0.1);
   --scrollbar-thumb: rgba(100, 116, 139, 0.45);
   --scrollbar-thumb-hover: rgba(100, 116, 139, 0.7);
 }
@@ -33,6 +38,11 @@
   --shadow: none;
   --shadow-soft: none;
   --glass: var(--background);
+  --nav-glass-bg: rgba(44, 44, 48, 0.45);
+  --nav-glass-border: rgba(255, 255, 255, 0.14);
+  --nav-glass-highlight: rgba(255, 255, 255, 0.22);
+  --nav-glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --nav-glass-active: rgba(255, 255, 255, 0.14);
   --scrollbar-thumb: rgba(148, 163, 184, 0.3);
   --scrollbar-thumb-hover: rgba(148, 163, 184, 0.5);
 }
@@ -148,6 +158,32 @@ button:disabled {
 .glass-card {
   background: var(--surface);
   border: 1px solid var(--border);
+}
+
+.nav-glass {
+  background: var(--nav-glass-bg);
+  border: 1px solid var(--nav-glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    var(--nav-glass-shadow),
+    inset 0 1px 0 var(--nav-glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.nav-glass-active {
+  background: var(--nav-glass-active);
+  box-shadow:
+    inset 0 1px 0 var(--nav-glass-highlight),
+    0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+/* Browser tanpa backdrop-filter, atau pengguna meminta transparansi dikurangi */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-glass { background: var(--background); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav-glass { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 .text-muted {

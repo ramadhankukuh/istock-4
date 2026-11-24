@@ -1,4 +1,4 @@
-import type { CandlePoint } from "@/types/chart";
+import type { CandlePoint, HourlyPoint, IntradayPoint } from "@/types/chart";
 
 export type ChartTab =
   | "plan"
@@ -57,6 +57,16 @@ export type SeasonalitySummary = {
   worstValue: number | null;
   winRatePercent: number | null; // % of period-columns whose average is positive
   winRateFraction: string | null; // e.g. "4/4 pos"
+};
+
+export type IntradayResponse = {
+  symbol: string;
+  date: string;
+  points: IntradayPoint[];
+};
+export type HourlyResponse = {
+  symbol: string;
+  points: HourlyPoint[];
 };
 
 export type ChartData = {
@@ -187,7 +197,5 @@ export type {
   ChartRange,
   ChartStyle,
   HourlyPoint,
-  HourlyResponse,
   IntradayPoint,
-  IntradayResponse,
 } from "@/types/chart";

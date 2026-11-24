@@ -11,7 +11,6 @@ export type NetForeignDay = {
 
 export type NetForeignPayload = {
   lastUpdate: string;
-  lastUpdateFormatted: string;
   totalDays: number;
   requestedDays: number;
   data: NetForeignDay[];

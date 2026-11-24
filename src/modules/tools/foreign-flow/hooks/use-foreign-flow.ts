@@ -46,8 +46,7 @@ export function useForeignFlow(initialDays: DayOption = 7) {
             : "Terjadi kesalahan saat memuat data";
         setError(message);
         setPayload({
-          lastUpdate: new Date().toISOString(),
-          lastUpdateFormatted: "-",
+          lastUpdate: "",
           totalDays: 0,
           requestedDays: selectedDays,
           data: [],
