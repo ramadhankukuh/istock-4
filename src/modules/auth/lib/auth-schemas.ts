@@ -6,6 +6,10 @@ export const signUpSchema = z
     email: z.email("Format email tidak valid"),
     password: z.string().min(8, "Password minimal 8 karakter"),
     confirmPassword: z.string(),
+    acceptedTerms: z.literal(
+      true,
+      "Kamu harus menyetujui ketentuan dan kebijakan",
+    ),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Konfirmasi password tidak sama",

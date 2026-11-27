@@ -17,6 +17,16 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
   const isToolPage = pathname.startsWith("/tools/");
+  // Halaman auth pakai layout full-screen sendiri (tanpa header & bottom nav).
+  const isAuthPage =
+    pathname === "/login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password";
+
+  if (isAuthPage) {
+    return <>{children}</>;
+  }
+
   const activeNavIndex = navItems.findIndex(
     (item) => !item.disabled && isActive(pathname, item.href),
   );

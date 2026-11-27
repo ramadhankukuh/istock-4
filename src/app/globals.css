@@ -159,6 +159,42 @@ button:disabled {
   outline-offset: 2px;
 }
 
+/* Animasi & grid dekoratif panel kiri halaman auth. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.float-a {
+  animation: float 7s ease-in-out infinite;
+}
+
+.float-b {
+  animation: float 9s ease-in-out reverse infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-a,
+  .float-b {
+    animation: none;
+  }
+}
+
+.auth-grid {
+  background-image: linear-gradient(
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px
+    ),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
 .hide-scrollbar::-webkit-scrollbar {
   display: none;
 }

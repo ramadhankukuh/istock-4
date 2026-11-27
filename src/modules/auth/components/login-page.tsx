@@ -1,35 +1,19 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Suspense, useEffect, useState } from "react";
-import {
-  BarChart3,
-  Eye,
-  EyeOff,
-  Loader2,
-  LockKeyhole,
-  MailCheck,
-  ShieldCheck,
-} from "lucide-react";
+import { FormEvent, ReactNode, Suspense, useEffect, useState } from "react";
+import { BarChart3, Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import GoogleIcon from "@/components/icons/google-icon";
 import { authClient } from "@/lib/auth-client";
-import { features, securityPoints } from "@/modules/auth/data";
 import {
   signInSchema,
   signUpSchema,
   type SignInInput,
-  type SignUpInput,
 } from "@/modules/auth/lib/auth-schemas";
 import { sanitizeCallbackUrl } from "@/modules/auth/lib/callback-url";
+import AuthSplitLayout from "./auth-split-layout";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -46,7 +30,7 @@ function getErrorMessage(error: unknown): string | null {
 }
 
 const inputClasses =
-  "mt-1 w-full rounded-lg border border-(--border) bg-(--surface-strong) p-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-(--ring)";
+  "mt-1 h-11 w-full rounded-lg border border-(--border) bg-(--surface-strong) px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-(--ring) sm:text-sm";
 const labelClasses = "block text-xs font-medium text-muted";
 
 function PasswordInput({
@@ -55,19 +39,24 @@ function PasswordInput({
   value,
   onChange,
   placeholder,
+  rightSlot,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  rightSlot?: ReactNode;
 }) {
   const [show, setShow] = useState(false);
   return (
     <div>
-      <label htmlFor={id} className={labelClasses}>
-        {label}
-      </label>
+      <div className="flex items-center justify-between">
+        <label htmlFor={id} className={labelClasses}>
+          {label}
+        </label>
+        {rightSlot}
+      </div>
       <div className="relative">
         <input
           id={id}
@@ -114,6 +103,7 @@ function LoginPageContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const isAuthenticated = !!session?.user;
 
@@ -142,6 +132,12 @@ function LoginPageContent() {
   if (isPending || isAuthenticated) {
     return null;
   }
+
+  const handleModeChange = (nextTab: Tab) => {
+    setTab(nextTab);
+    setError(null);
+    setNotice(null);
+  };
 
   const handleGoogleSignIn = () => {
     authClient.signIn.social({ provider: "google", callbackURL: callbackUrl });
@@ -186,7 +182,8 @@ function LoginPageContent() {
       email,
       password,
       confirmPassword,
-    } satisfies SignUpInput);
+      acceptedTerms,
+    });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Data tidak valid");
       return;
@@ -231,20 +228,26 @@ function LoginPageContent() {
   };
 
   return (
-    <section className="flex items-start justify-center min-h-[calc(100vh-12rem)] py-12 sm:py-16 lg:py-24">
-      <div className="w-full max-w-md space-y-6 px-4 sm:max-w-lg md:max-w-xl md:space-y-8">
-        <div className="space-y-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl border border-(--border) bg-(--surface-strong) shadow-(--shadow-soft)">
-            <BarChart3 className="h-7 w-7 text-(--accent)" />
+    <AuthSplitLayout>
+      <div className="space-y-6">
+        <div className="lg:hidden">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-(--border) bg-(--surface-strong) shadow-(--shadow-soft)">
+            <BarChart3 className="h-6 w-6 text-(--accent)" />
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight">Masuk ke iStock</h1>
-          <p className="mx-auto max-w-lg text-sm text-muted">
-            Login untuk mengakses fitur eksklusif seperti Swing Trade dan
-            portfolio pribadi.
+        </div>
+
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight">
+            {tab === "signin" ? "Masuk ke iStock" : "Buat akun baru"}
+          </h1>
+          <p className="text-sm text-muted">
+            {tab === "signin"
+              ? "Masuk untuk mengakses Swing Trade dan portfolio pribadi"
+              : "Verifikasi email wajib sebelum masuk"}
           </p>
         </div>
 
-        {isVerifiedBanner && !isAuthenticated && (
+        {isVerifiedBanner && (
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-500">
             <MailCheck className="h-4 w-4 shrink-0" />
             Email terverifikasi. Silakan masuk dengan email &amp; password kamu.
@@ -277,210 +280,159 @@ function LoginPageContent() {
           </div>
         )}
 
-        <div className="grid gap-6 md:gap-8 md:grid-cols-[1.3fr_1fr]">
-          <Card className="border-(--border) bg-(--surface)">
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <CardTitle>
-                    {tab === "signin" ? "Masuk" : "Daftar"}
-                  </CardTitle>
-                  <CardDescription>
-                    {tab === "signin"
-                      ? "Masuk dengan email & password atau akun Google."
-                      : "Buat akun baru — verifikasi email wajib sebelum masuk."}
-                  </CardDescription>
-                </div>
-                <LockKeyhole className="h-5 w-5 shrink-0 text-(--accent)" />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {/* Tab Masuk/Daftar */}
-              <div className="grid grid-cols-2 gap-1 rounded-full border border-(--border) bg-(--surface-strong) p-1">
-                {(
-                  [
-                    { key: "signin", label: "Masuk" },
-                    { key: "signup", label: "Daftar" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      setTab(item.key);
-                      setError(null);
-                      setNotice(null);
-                    }}
-                    className={
-                      tab === item.key
-                        ? "rounded-full bg-foreground px-3 py-1.5 text-xs font-semibold text-background transition"
-                        : "rounded-full px-3 py-1.5 text-xs font-medium text-muted transition hover:text-foreground"
-                    }
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              <Button
-                className="w-full gap-3 py-3"
-                onClick={handleGoogleSignIn}
-                disabled={isSubmitting}
-              >
-                <GoogleIcon className="h-5 w-5 shrink-0" />
-                <span>Lanjutkan dengan Google</span>
-              </Button>
-
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-(--border)" />
-                <span className="text-[11px] text-muted">atau masuk dengan email</span>
-                <div className="h-px flex-1 bg-(--border)" />
-              </div>
-
-              {tab === "signin" ? (
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div>
-                    <label htmlFor="signin-email" className={labelClasses}>
-                      Email
-                    </label>
-                    <input
-                      id="signin-email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className={inputClasses}
-                      placeholder="nama@email.com"
-                    />
-                  </div>
-                  <PasswordInput
-                    id="signin-password"
-                    label="Password"
-                    value={password}
-                    onChange={setPassword}
-                    placeholder="Password kamu"
-                  />
-                  <div className="text-right">
-                    <Link
-                      href={`/forgot-password${rawCallbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}
-                      className="text-xs font-medium text-muted underline underline-offset-2 hover:text-foreground"
-                    >
-                      Lupa password?
-                    </Link>
-                  </div>
-                  <Button
-                    type="submit"
-                    className="w-full py-3"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Masuk
-                  </Button>
-                </form>
-              ) : (
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div>
-                    <label htmlFor="signup-name" className={labelClasses}>
-                      Nama Lengkap
-                    </label>
-                    <input
-                      id="signup-name"
-                      type="text"
-                      required
-                      autoComplete="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className={inputClasses}
-                      placeholder="Nama kamu"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="signup-email" className={labelClasses}>
-                      Email
-                    </label>
-                    <input
-                      id="signup-email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className={inputClasses}
-                      placeholder="nama@email.com"
-                    />
-                  </div>
-                  <PasswordInput
-                    id="signup-password"
-                    label="Password"
-                    value={password}
-                    onChange={setPassword}
-                    placeholder="Minimal 8 karakter"
-                  />
-                  <PasswordInput
-                    id="signup-confirm-password"
-                    label="Konfirmasi Password"
-                    value={confirmPassword}
-                    onChange={setConfirmPassword}
-                    placeholder="Ulangi password"
-                  />
-                  <Button
-                    type="submit"
-                    className="w-full py-3"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Daftar
-                  </Button>
-                  <p className="text-center text-xs text-muted">
-                    Setelah daftar, cek email untuk link verifikasi.
-                  </p>
-                </form>
-              )}
-
-              <div className="border-t border-(--border) pt-4">
-                <p className="text-center text-xs text-muted">
-                  Dengan masuk, kamu menyetujui data dasar (nama &amp; email)
-                  digunakan untuk mengelola akun iStock-mu.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="space-y-3 md:space-y-4">
-            {securityPoints.map((point) => {
-              const Icon = point.icon;
-              return (
-                <div
-                  key={point.title}
-                  className="rounded-2xl border border-(--border) bg-(--surface-strong) p-4 text-sm"
-                >
-                  <div className="flex items-start gap-3">
-                    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-(--accent)" />
-                    <div>
-                      <p className="font-medium text-foreground">{point.title}</p>
-                      <p className="mt-1 text-muted">{point.desc}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          {features.map((item) => (
-            <div
-              key={item}
-              className="flex items-center gap-3 rounded-2xl border border-(--border) bg-(--surface-strong) p-4 text-sm"
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0 text-(--accent)" />
-              {item}
+        {tab === "signin" ? (
+          <form onSubmit={handleSignIn} className="space-y-4">
+            <div>
+              <label htmlFor="signin-email" className={labelClasses}>
+                Email
+              </label>
+              <input
+                id="signin-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={inputClasses}
+                placeholder="nama@email.com"
+              />
             </div>
-          ))}
+            <PasswordInput
+              id="signin-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              placeholder="Password kamu"
+              rightSlot={
+                <Link
+                  href={`/forgot-password${rawCallbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}
+                  className="text-xs font-medium text-muted underline underline-offset-2 hover:text-foreground"
+                >
+                  Lupa password?
+                </Link>
+              }
+            />
+            <Button
+              type="submit"
+              className="w-full py-3"
+              disabled={isSubmitting}
+            >
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Masuk
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handleSignUp} className="space-y-4">
+            <div>
+              <label htmlFor="signup-name" className={labelClasses}>
+                Nama Lengkap
+              </label>
+              <input
+                id="signup-name"
+                type="text"
+                required
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={inputClasses}
+                placeholder="Nama kamu"
+              />
+            </div>
+            <div>
+              <label htmlFor="signup-email" className={labelClasses}>
+                Email
+              </label>
+              <input
+                id="signup-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={inputClasses}
+                placeholder="nama@email.com"
+              />
+            </div>
+            <PasswordInput
+              id="signup-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              placeholder="Minimal 8 karakter"
+            />
+            <PasswordInput
+              id="signup-confirm-password"
+              label="Konfirmasi Password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              placeholder="Ulangi password"
+            />
+            <div className="flex items-start gap-2.5">
+              <input
+                id="signup-terms"
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-(--border) accent-(--accent)"
+              />
+              <label htmlFor="signup-terms" className="text-xs text-muted">
+                Saya menyetujui{" "}
+                <Link
+                  href="/syarat-ketentuan"
+                  className="font-medium underline underline-offset-2 hover:text-foreground"
+                >
+                  Ketentuan Layanan
+                </Link>{" "}
+                dan{" "}
+                <Link
+                  href="/kebijakan-privasi"
+                  className="font-medium underline underline-offset-2 hover:text-foreground"
+                >
+                  Kebijakan Privasi
+                </Link>
+                .
+              </label>
+            </div>
+            <Button
+              type="submit"
+              className="w-full py-3"
+              disabled={isSubmitting}
+            >
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Buat akun
+            </Button>
+          </form>
+        )}
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-(--border)" />
+          <span className="text-[11px] text-muted">atau</span>
+          <div className="h-px flex-1 bg-(--border)" />
         </div>
+
+        <Button
+          variant="outline"
+          className="w-full py-3"
+          onClick={handleGoogleSignIn}
+          disabled={isSubmitting}
+        >
+          <GoogleIcon className="h-5 w-5 shrink-0" />
+          <span>{tab === "signin" ? "Masuk dengan Google" : "Daftar dengan Google"}</span>
+        </Button>
+
+        <p className="text-center text-sm text-muted">
+          {tab === "signin" ? "Belum punya akun? " : "Sudah punya akun? "}
+          <button
+            type="button"
+            onClick={() => handleModeChange(tab === "signin" ? "signup" : "signin")}
+            className="font-semibold text-foreground underline underline-offset-2"
+          >
+            {tab === "signin" ? "Daftar" : "Masuk"}
+          </button>
+        </p>
       </div>
-    </section>
+    </AuthSplitLayout>
   );
 }
 
@@ -491,4 +443,3 @@ export default function LoginPage() {
     </Suspense>
   );
 }
-
