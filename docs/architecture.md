@@ -1,4 +1,4 @@
-# Arsitektur iStock
+# Arsitektur StockGo
 
 ## Struktur
 
@@ -20,7 +20,7 @@ src/modules/
 ├─ portfolio/       halaman "/portfolio"
 ├─ tools/           halaman "/tools" dan semua "/tools/<slug>" (registry.ts + satu folder per tool;
 │                   kerangka halaman kalkulator memakai components/tool-page-layout.tsx)
-├─ auth/            halaman "/login" dan "/settings"
+├─ auth/            halaman "/login", "/signup", dan alur email/password
 └─ legal/           halaman "/kebijakan-privasi" dan "/syarat-ketentuan"
 ```
 
@@ -85,7 +85,7 @@ payload tanpa mengubah kontrak response.
 | market overview | `/` | `/api/ihsg`, `/api/macro`, `/api/news`, `/api/stock-summary`, `/api/index-summary`, `/api/stock-info/*` | `ihsgData`, `macroIndicators`, `newsItems`, `stockSummary`, `indexSummary`, `stockInfoUma:<n>`, `stockInfoSuspend:<n>:<type|all>` |
 | explore | `/explore` | `/api/explore`, `/api/screener/swing` (wajib login — 401 tanpa sesi) | `swingScreener`, `swingScreener:names` |
 | chart | `/chart` | `/api/stock-search`, `/api/chart`, `/api/chart/intraday`, `/api/chart/hourly` | `stockSearch:<QUERY_UPPER>`, `chartIntraday:<CODE>`, `chartHourly:<CODE>` |
-| auth | `/login`, `/settings`, `/forgot-password`, `/reset-password` | `/api/auth/*` (Better Auth) | rate limit di tabel `rate_limit` DB auth |
+| auth | `/login`, `/signup`, `/forgot-password`, `/reset-password/<token>`, `/verify-email/<token>` | `/api/auth/*` (Better Auth + captcha Turnstile) | rate limit di tabel `rate_limit` DB auth |
 | portfolio | `/portfolio` | `/api/portfolio` (GET/POST/PATCH/DELETE, wajib login — 401 tanpa sesi; harga baca `stockSummary`) | `stockSummary` (baca), rate limit `rl:portfolio:<ip>:<window>` |
 | foreign flow | `/tools/foreign-flow` | `/api/net-foreign` | `netForeign` |
 | konglomerasi | `/tools/konglo-tracker` | `/api/konglo` | `kongloData` |

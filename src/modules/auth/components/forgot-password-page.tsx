@@ -2,23 +2,30 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { Loader2, MailCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { useTurnstile } from "@/modules/auth/hooks/use-turnstile";
+import { getSecurityErrorMessage } from "@/modules/auth/lib/auth-errors";
 import {
   forgotPasswordSchema,
   type ForgotPasswordInput,
 } from "@/modules/auth/lib/auth-schemas";
+import {
+  inputClasses,
+  labelClasses,
+  outlineLinkClasses,
+} from "@/modules/auth/lib/form-classes";
+import AuthAlert from "./auth-alert";
 import AuthSplitLayout from "./auth-split-layout";
-
-const inputClasses =
-  "mt-1 h-11 w-full rounded-lg border border-(--border) bg-(--surface-strong) px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-(--ring) sm:text-sm";
-const labelClasses = "block text-xs font-medium text-muted";
+import TurnstileWidget from "./turnstile-widget";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSent, setIsSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const captcha = useTurnstile();
 
   // Pesan selalu sama agar tidak membocorkan keberadaan akun.
   const successMessage =
@@ -26,6 +33,8 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!captcha.isReady) return;
+    setError(null);
 
     const parsed = forgotPasswordSchema.safeParse({
       email,
@@ -33,11 +42,21 @@ export default function ForgotPasswordPage() {
     if (!parsed.success) return;
 
     setIsSubmitting(true);
-    await authClient.requestPasswordReset({
+    const { error: requestError } = await authClient.requestPasswordReset({
       email: parsed.data.email,
-      redirectTo: "/reset-password",
+      fetchOptions: captcha.fetchOptions,
     });
     setIsSubmitting(false);
+    captcha.reset();
+
+    // Error lain sengaja diabaikan agar tidak membocorkan keberadaan akun.
+    const securityMessage = requestError
+      ? getSecurityErrorMessage(requestError)
+      : null;
+    if (securityMessage) {
+      setError(securityMessage);
+      return;
+    }
     setIsSent(true);
   };
 
@@ -54,19 +73,14 @@ export default function ForgotPasswordPage() {
 
         {isSent ? (
           <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-500">
-              <MailCheck className="h-4 w-4 shrink-0" />
-              {successMessage}
-            </div>
-            <Link
-              href="/login"
-              className="focus-ring inline-flex h-11 w-full items-center justify-center rounded-lg border border-(--border) bg-transparent px-4 text-sm font-medium text-foreground transition hover:bg-(--surface)"
-            >
+            <AuthAlert variant="success">{successMessage}</AuthAlert>
+            <Link href="/login" className={outlineLinkClasses}>
               Kembali ke halaman masuk
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && <AuthAlert variant="error">{error}</AuthAlert>}
             <div>
               <label htmlFor="forgot-email" className={labelClasses}>
                 Email
@@ -82,10 +96,14 @@ export default function ForgotPasswordPage() {
                 placeholder="nama@email.com"
               />
             </div>
+            <TurnstileWidget
+              key={captcha.widgetKey}
+              onTokenChange={captcha.setToken}
+            />
             <Button
               type="submit"
               className="w-full py-3"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !captcha.isReady}
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               Kirim link reset

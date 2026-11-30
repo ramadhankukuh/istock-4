@@ -1,8 +1,21 @@
-# AGENTS.md — Panduan Wajib untuk AI Agent & Developer iStock
+# AGENTS.md — Panduan Wajib untuk AI Agent & Developer StockGo
 
-> Dokumen ini adalah **sumber kebenaran** untuk struktur, arsitektur, penamaan, dan gaya kode iStock.
+> Dokumen ini adalah **sumber kebenaran** untuk struktur, arsitektur, penamaan, dan gaya kode StockGo.
 > Baca seluruhnya sebelum menyentuh kode. Jika permintaan user bertentangan dengan dokumen ini, **jalankan permintaannya, tapi sebutkan konflik dan catat di PR**.
 > Dokumen lain: `docs/architecture.md`, `docs/conventions.md`, `docs/data-pipeline.md`, `docs/how-to/*.md`.
+
+---
+
+## Tentang produk
+
+**StockGo** (dulu iStock) adalah dashboard investasi saham Indonesia di
+`https://www.stockgo.web.id`: Home (IHSG, makro, movers, berita), Chart,
+Explore (pasar global + Swing Trade Screener, wajib login), Tools, dan
+Portfolio (wajib login). Nama merek ditulis `StockGo`; identifier `stockgo`.
+
+Pengecualian yang **sengaja** masih memakai nama lama: folder ImageKit
+`kuh/istock` (`lib/server/imagekit-proxy.ts`). Jangan diganti sebelum folder di
+ImageKit dipindahkan, atau semua logo saham hilang.
 
 ---
 
@@ -50,9 +63,8 @@ src/
 │  ├─ tools/<slug>/page.tsx     merender 1 komponen tool
 │  ├─ layout.tsx  loading.tsx  globals.css
 ├─ auth.ts                      konfigurasi Better Auth (tanpa "server-only": CLI memuatnya)
-├─ auth-client.ts               createAuthClient() untuk browser ("use client")
 ├─ components/                  SHARED, tidak tahu domain fitur
-│  ├─ layout/                   site-shell, profile-dialog
+│  ├─ layout/                   site-shell (header + bottom nav), profile-dialog
 │  ├─ providers/                theme-provider
 │  ├─ icons/                    google-icon
 │  ├─ charts/                   mini-sparkline, trading-style-chart/
@@ -74,7 +86,7 @@ docs/                           dokumentasi (jangan taruh doc di root)
 | `chart` | `/chart` | Detail saham (6 tab) |
 | `portfolio` | `/portfolio` | Public API: `index.ts` → `PortfolioPage`, `AddToPortfolioButton` |
 | `tools` | `/tools` + `/tools/<slug>` | `registry.ts` (daftar tool), `ToolHeaderCard`, `ToolPageLayout`; Public API: `index.ts`. Sub-folder per tool: `foreign-flow`, `konglo-tracker`, `uw-tracker`, dan 7 kalkulator |
-| `auth` | `/login`, `/settings` | `login-page.tsx`, `settings-page.tsx`, `data.ts` |
+| `auth` | `/login`, `/signup`, `/forgot-password`, `/reset-password/<token>`, `/verify-email/<token>` | Semua memakai `AuthSplitLayout` (berisi `AuthHeader`). Lihat bagian 8.2 |
 | `legal` | `/kebijakan-privasi`, `/syarat-ketentuan` | `legal-page.tsx` + `data/` |
 
 > **Nama sub-modul = domain, bukan URL.** Contoh: kode IHSG ada di `modules/home/ihsg/`, kode Swing Screener ada di `modules/explore/swing-screener/` — bukan tersebar di `components/` atau `lib/`.
@@ -85,14 +97,14 @@ docs/                           dokumentasi (jangan taruh doc di root)
 |---|---|
 | `lib/redis/` | `redis.ts` (client), `keys.ts` (`REDIS_KEYS`), `ttl.ts` (`REDIS_TTL`), `cache.ts` (`readThrough`) |
 | `lib/db/` | `turso.ts` (DB candle), `candles.repository.ts`, `auth-db.ts` (Drizzle client DB auth), `schema/` (tabel Better Auth + portfolio) |
-| `lib/email/` | `resend.ts` (client Resend), `auth-emails.ts` (verifikasi & reset), `templates.ts` (template HTML murni) |
+| `lib/email/` | `resend.ts` (client Resend), `auth-emails.ts` (verifikasi & reset), `auth-links.ts` (URL di email), `templates.ts` (template HTML murni) |
 | `lib/idx/` | `idx-client.ts` (fetch & mapping IDX Trading Summary), `types.ts` |
 | `lib/server/` | **Infrastruktur generik server saja:** `cron-auth.ts`, `trading-day-guard.ts`, `imagekit-proxy.ts`, `require-session.ts` (sesi Better Auth untuk route API). **Bukan** tempat handler modul |
 | `lib/api/client.ts` | `getJson<T>()` untuk fetch dari client |
-| `lib/constants/` | `http.ts` (User-Agent), `idx.ts` (URL & header IDX) |
+| `lib/constants/` | `http.ts` (User-Agent), `idx.ts` (URL & header IDX), `site-info.ts` (nama & URL produk), `captcha.ts` (endpoint & header Turnstile) |
 | `lib/data/` | `trade-holidays.json` (data libur bursa) |
 | `lib/utils/` | `cn`, `date`, `format`, `symbol`, `trading-day`, `wib` |
-| `lib/` (root) | `env.ts`, `logo.ts`, `rate-limit.ts`, `site.ts`, `yahoo-finance.ts` |
+| `lib/` (root) | `auth-client.ts`, `env.ts`, `env.client.ts`, `logo.ts`, `rate-limit.ts`, `site.ts`, `yahoo-finance.ts` |
 
 Aturan: bila sebuah file di `lib/` mengimpor dari `modules/`, atau hanya dipakai satu modul → **pindahkan ke modul itu**.
 
@@ -265,7 +277,7 @@ async function handle(req: Request) {
 - Jangan pernah log secret / token / email user.
 
 ### 6.8 Environment
-- Semua env dibaca lewat `lib/env.ts`. Jangan `process.env.X` tersebar. Env baru → tambahkan di `env.ts` **dan** dokumentasikan di `README.md`.
+- Env server dibaca lewat `lib/env.ts`; env publik `NEXT_PUBLIC_*` lewat `lib/env.client.ts` (harus ditulis literal agar disisipkan Next.js). Jangan `process.env.X` tersebar. Env baru → tambahkan di `env.ts` **dan** dokumentasikan di `README.md`.
 
 ### 6.9 Komentar & dokumentasi kode
 - Komentar menjelaskan **kenapa**, bukan **apa**. Hapus komentar yang basi.
@@ -313,6 +325,23 @@ Perbarui `lib/data/trade-holidays.json` **setiap tahun** sebelum Desember. Data 
 - Ukuran, spacing, dan urutan DOM komponen yang sudah ada **tidak boleh diubah** kecuali diminta.
 - Mobile-first; cek lebar ±390px dan ±1280px, light & dark.
 - Teks UI Bahasa Indonesia; angka/mata uang/tanggal pakai `id-ID` (`Intl`/`toLocaleString("id-ID")`).
+### 8.1 Liquid glass (bottom nav)
+- Pakai class `.liquid-glass` (`globals.css`); token `--glass-nav-*` untuk light & dark.
+- Nilai `blur()` ditulis literal, `-webkit-backdrop-filter` **sebelum** `backdrop-filter`, di dalam `@supports`. Tanpa dukungan → latar hampir solid.
+- Jangan memberi `transform`, `filter`, `opacity` < 1, atau `overflow: hidden` pada induk nav: blur berhenti menembus konten.
+- Jangan memakai filter SVG di `backdrop-filter` (hanya jalan di Chromium).
+- `--glass` (header) berbeda dan sengaja solid.
+
+### 8.2 Autentikasi & keamanan
+- Halaman: `/login` dan `/signup` terpisah; `callbackUrl` diteruskan antar keduanya dan selalu lewat `sanitizeCallbackUrl`.
+- Halaman auth baru: tambahkan ke `AUTH_ROUTES` (`site-shell.tsx`) dan bungkus dengan `AuthSplitLayout`. Header hanya logo (tengah) + toggle tema (kanan).
+- Link email dibuat `buildAuthLink()` → `<BETTER_AUTH_URL>/verify-email/<token>` dan `/reset-password/<token>`. **Jangan** mengirim URL `/api/auth/...` ke user.
+- Turnstile: daftar endpoint di `CAPTCHA_ENDPOINTS`. Form yang memanggil endpoint tersebut wajib memakai `useTurnstile()` + `<TurnstileWidget key={captcha.widgetKey} …/>`, mengirim `fetchOptions: captcha.fetchOptions`, menonaktifkan tombol saat `!captcha.isReady`, dan memanggil `captcha.reset()` setelah request (token sekali pakai).
+- Error: cek `getSecurityErrorMessage()` lebih dulu, lalu `error.code`. Jangan menyimpulkan dari status 403 saja (captcha juga 403).
+- Lupa password: pesan sukses tetap sama walau email tidak terdaftar.
+- Tidak ada halaman `/settings`. Logout, tema, dan link legal ada di `ProfileDialog`. Ganti password lewat lupa password.
+- Teks legal di `modules/legal/data/`; bila data yang dikumpulkan atau penyedia pihak ketiga berubah, perbarui teks **dan** tanggal di `legal-page.tsx`.
+
 - Jangan membuat primitive UI baru (`Input`, `Panel`, dst.) kecuali class-nya **identik** dengan yang sudah ada dan kamu mengganti semua pemakaian yang cocok. Primitive yang tidak dipakai = kode mati.
 
 ---
@@ -384,7 +413,7 @@ Masalah fungsional yang diketahui (jangan “diam-diam diperbaiki”; tanyakan u
 - `/api/ipo-performance` **tidak ada**, padahal dipanggil FE (bagian Performa IPO di UW Tracker). Ditunda oleh user.
 - `trade-holidays.json` berakhir 2026-12-31; diisi manual oleh user.
 - Status pasar di `modules/home/ihsg/lib/market-status.ts` memakai jam **browser**, bukan WIB.
-- Tombol Google di `/login` hanya ikon tanpa teks.
+- Di lebar 768–1023px header mobile dan desktop tampil bersamaan (`md:block` vs `lg:hidden` di `site-shell.tsx`).
 - Judul/badge “2016–2026” di panel makro hard-coded untuk semua indikator.
 - `stock-summary`, `index-summary`, `konglo` (cron) tidak punya guard hari bursa.
 - Lint: 59 masalah legacy (52 `no-explicit-any` + 5 `react-hooks/set-state-in-effect` + 2 warning `no-img-element`). Jangan menambah; boleh dikurangi saat file tersebut memang sedang diubah.

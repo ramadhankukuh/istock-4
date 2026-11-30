@@ -13,15 +13,21 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+// Halaman auth, termasuk sub-path bertoken seperti /reset-password/<token>.
+const AUTH_ROUTES = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+];
+
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
   const isToolPage = pathname.startsWith("/tools/");
   // Halaman auth pakai layout full-screen sendiri (tanpa header & bottom nav).
-  const isAuthPage =
-    pathname === "/login" ||
-    pathname === "/forgot-password" ||
-    pathname === "/reset-password";
+  const isAuthPage = AUTH_ROUTES.some((route) => isActive(pathname, route));
 
   if (isAuthPage) {
     return <>{children}</>;
@@ -48,14 +54,14 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             <CircleUserRound className="h-4 w-4" />
           </button>
 
-          {/* Center: Logo + iStock (spacer flex-1 on each side) */}
+          {/* Center: Logo + StockGo (spacer flex-1 on each side) */}
           <Link href="/" className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-(--border) bg-(--surface-strong) shadow-(--shadow-soft)">
               <BarChart3 className="h-4 w-4 text-(--accent)" />
             </div>
             <div className="leading-tight">
               <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted">
-                iStock
+                StockGo
               </p>
             </div>
           </Link>
@@ -75,7 +81,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                 <BarChart3 className="h-4 w-4 text-(--accent)" />
               </div>
               <span className="text-xs font-semibold uppercase tracking-[0.25em] text-foreground">
-                iStock
+                StockGo
               </span>
             </Link>
 
@@ -158,7 +164,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       {!isToolPage && (
       /* ── Mobile bottom navbar ── */
       <nav className="fixed inset-x-4 bottom-4 z-40 sm:inset-x-8 md:hidden">
-        <div className="mx-auto max-w-2xl rounded-4xl border border-(--border)/80 bg-(--glass) p-1.5 shadow-(--shadow) shadow-black/3 backdrop-blur-3xl backdrop-saturate-150">
+        <div className="liquid-glass relative mx-auto max-w-2xl rounded-4xl p-1.5">
           <div className="relative grid grid-cols-5">
             {activeNavIndex >= 0 ? (
               <div
@@ -198,7 +204,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
                     "relative z-10 flex flex-col items-center gap-1 rounded-[1.3rem] px-2 py-2 text-[11px] font-medium transition-colors",
                     active
                       ? "text-background"
-                      : "text-muted hover:text-foreground",
+                      : "text-foreground/75 hover:text-foreground",
                   )}
                 >
                   <Icon className="h-4 w-4" />

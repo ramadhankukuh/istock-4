@@ -29,16 +29,16 @@ async function sendAuthEmail(
 export async function sendVerificationEmail(input: AuthEmailInput): Promise<void> {
   await sendAuthEmail(
     input,
-    "Verifikasi email iStock kamu",
+    "Verifikasi email StockGo kamu",
     buildAuthEmailHtml({
       name: input.name,
       url: input.url,
       heading: "Verifikasi email kamu",
       bodyText:
-        "Klik tombol di bawah untuk memverifikasi email dan mengaktifkan akun iStock kamu.",
+        "Klik tombol di bawah untuk memverifikasi email dan mengaktifkan akun StockGo kamu.",
       buttonLabel: "Verifikasi Email",
       footerNote:
-        "Bila kamu tidak merasa mendaftar di iStock, abaikan email ini.",
+        "Bila kamu tidak merasa mendaftar di StockGo, abaikan email ini.",
     }),
   );
 }
@@ -47,7 +47,7 @@ export async function sendVerificationEmail(input: AuthEmailInput): Promise<void
 export async function sendResetPasswordEmail(input: AuthEmailInput): Promise<void> {
   await sendAuthEmail(
     input,
-    "Atur ulang password iStock kamu",
+    "Atur ulang password StockGo kamu",
     buildAuthEmailHtml({
       name: input.name,
       url: input.url,

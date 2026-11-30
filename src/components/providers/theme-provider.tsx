@@ -19,7 +19,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Sync from localStorage after hydration to avoid mismatch
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
-      const stored = localStorage.getItem("istock-theme");
+      const stored = localStorage.getItem("stockgo-theme");
       const resolved =
         stored === "light" || stored === "dark"
           ? stored
@@ -36,7 +36,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (!mounted) return;
     document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem("istock-theme", theme);
+    window.localStorage.setItem("stockgo-theme", theme);
   }, [theme, mounted]);
 
   const setTheme = React.useCallback((nextTheme: Theme) => {

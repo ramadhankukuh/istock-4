@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { SITE_NAME } from "@/lib/constants/site-info";
 import { env } from "@/lib/env";
 
 /**
@@ -8,4 +9,4 @@ import { env } from "@/lib/env";
  */
 export const resendClient = new Resend(env.resendApiKey);
 
-export const EMAIL_FROM = env.emailFrom || "iStock <onboarding@resend.dev>";
+export const EMAIL_FROM = env.emailFrom || `${SITE_NAME} <onboarding@resend.dev>`;

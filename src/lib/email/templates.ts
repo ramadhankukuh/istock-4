@@ -35,7 +35,7 @@ export function buildAuthEmailHtml({
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background-color:#ffffff;border-radius:16px;padding:32px;">
             <tr>
-              <td style="font-size:20px;font-weight:bold;color:#111827;padding-bottom:8px;">iStock</td>
+              <td style="font-size:20px;font-weight:bold;color:#111827;padding-bottom:8px;">StockGo</td>
             </tr>
             <tr>
               <td style="font-size:18px;font-weight:bold;color:#111827;padding-bottom:12px;">${heading}</td>

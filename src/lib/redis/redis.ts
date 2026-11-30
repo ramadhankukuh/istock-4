@@ -24,8 +24,8 @@ type RedisAdapter = {
 };
 
 type GlobalRedisState = typeof globalThis & {
-  __istockRedisClient?: Promise<unknown>;
-  __istockRedisMemory?: Map<string, string>;
+  __stockgoRedisClient?: Promise<unknown>;
+  __stockgoRedisMemory?: Map<string, string>;
 };
 
 const globalState = globalThis as GlobalRedisState;
@@ -33,8 +33,8 @@ const hasUpstashRest = Boolean(
   env.upstashRedisRestUrl && env.upstashRedisRestToken,
 );
 
-if (!globalState.__istockRedisMemory) {
-  globalState.__istockRedisMemory = new Map<string, string>();
+if (!globalState.__stockgoRedisMemory) {
+  globalState.__stockgoRedisMemory = new Map<string, string>();
 }
 
 function serializeValue(value: unknown) {
@@ -54,8 +54,8 @@ async function getRedisClient() {
     return null;
   }
 
-  if (!globalState.__istockRedisClient) {
-    globalState.__istockRedisClient = (async () => {
+  if (!globalState.__stockgoRedisClient) {
+    globalState.__stockgoRedisClient = (async () => {
       const client = createClient({ url: env.redisUrl }) as unknown;
 
       // client may be an unknown runtime type; log errors safely
@@ -81,12 +81,12 @@ async function getRedisClient() {
       return client;
     })().catch((error) => {
       console.error("Failed to connect to Redis", error);
-      globalState.__istockRedisClient = undefined;
+      globalState.__stockgoRedisClient = undefined;
       return null;
     });
   }
 
-  return globalState.__istockRedisClient;
+  return globalState.__stockgoRedisClient;
 }
 
 async function runUpstashCommand(command: string[]) {
@@ -158,7 +158,7 @@ export const redis: RedisAdapter = {
       }
     }
 
-    const cached = globalState.__istockRedisMemory?.get(key);
+    const cached = globalState.__stockgoRedisMemory?.get(key);
 
     if (cached === undefined) {
       return null;
@@ -207,11 +207,11 @@ export const redis: RedisAdapter = {
       }
     }
 
-    globalState.__istockRedisMemory?.set(key, serialized);
+    globalState.__stockgoRedisMemory?.set(key, serialized);
 
     if (options?.exSeconds) {
       const timeout = setTimeout(() => {
-        globalState.__istockRedisMemory?.delete(key);
+        globalState.__stockgoRedisMemory?.delete(key);
       }, options.exSeconds * 1000);
 
       if (typeof timeout.unref === "function") {
@@ -246,7 +246,7 @@ export const redis: RedisAdapter = {
       }
     }
 
-    globalState.__istockRedisMemory?.delete(key);
+    globalState.__stockgoRedisMemory?.delete(key);
   },
 };
 
@@ -276,9 +276,9 @@ export async function incr(key: string): Promise<number> {
     }
   }
 
-  const current = Number(globalState.__istockRedisMemory?.get(key) ?? "0");
+  const current = Number(globalState.__stockgoRedisMemory?.get(key) ?? "0");
   const next = current + 1;
-  globalState.__istockRedisMemory?.set(key, String(next));
+  globalState.__stockgoRedisMemory?.set(key, String(next));
   return next;
 }
 
@@ -308,9 +308,9 @@ export async function expire(key: string, seconds: number): Promise<void> {
     }
   }
 
-  if (globalState.__istockRedisMemory?.has(key)) {
+  if (globalState.__stockgoRedisMemory?.has(key)) {
     const timeout = setTimeout(() => {
-      globalState.__istockRedisMemory?.delete(key);
+      globalState.__stockgoRedisMemory?.delete(key);
     }, seconds * 1000);
 
     if (typeof timeout.unref === "function") {

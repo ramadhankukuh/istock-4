@@ -17,11 +17,11 @@ export default function LegalPage({
     <section className="mx-auto max-w-3xl space-y-8 py-8 sm:py-12">
       <div>
         <Link
-          href="/settings"
+          href="/"
           className="focus-ring mb-6 inline-flex items-center gap-2 text-sm text-muted transition hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Kembali ke Settings
+          Kembali ke Home
         </Link>
         <div className="mb-2 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-(--border) bg-(--surface-strong)">
@@ -32,7 +32,7 @@ export default function LegalPage({
               {title}
             </h1>
             <p className="text-sm text-muted">
-              Terakhir diperbarui: 24 Juli 2026
+              Terakhir diperbarui: 29 November 2026
             </p>
           </div>
         </div>

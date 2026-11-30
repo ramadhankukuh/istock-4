@@ -1,4 +1,4 @@
-import { BarChart3, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { features } from "@/modules/auth/data";
 
 // Panel ilustrasi kiri — dekoratif saja, semua angka bukan data asli.
@@ -15,15 +15,6 @@ export default function AuthVisual() {
         aria-hidden
         className="absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-sky-500/20 blur-3xl"
       />
-
-      <div className="relative flex items-center gap-2.5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/10">
-          <BarChart3 className="h-4 w-4" />
-        </div>
-        <span className="text-xs font-semibold uppercase tracking-[0.25em]">
-          iStock
-        </span>
-      </div>
 
       <div className="relative mx-auto w-full max-w-sm space-y-5 py-12">
         {/* Kartu 1: nilai portofolio */}

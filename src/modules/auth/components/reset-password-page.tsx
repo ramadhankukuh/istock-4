@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -10,16 +10,16 @@ import {
   resetPasswordSchema,
   type ResetPasswordInput,
 } from "@/modules/auth/lib/auth-schemas";
+import {
+  inputClasses,
+  labelClasses,
+  outlineLinkClasses,
+} from "@/modules/auth/lib/form-classes";
 import AuthSplitLayout from "./auth-split-layout";
 
-const inputClasses =
-  "mt-1 h-11 w-full rounded-lg border border-(--border) bg-(--surface-strong) px-3.5 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-(--ring) sm:text-sm";
-const labelClasses = "block text-xs font-medium text-muted";
-
-function ResetPasswordPageContent() {
-  const searchParams = useSearchParams();
+/** `token` dari path `/reset-password/<token>`; `null` = link tidak lengkap. */
+export default function ResetPasswordPage({ token }: { token: string | null }) {
   const router = useRouter();
-  const token = searchParams.get("token");
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -58,7 +58,7 @@ function ResetPasswordPageContent() {
       return;
     }
 
-    router.replace("/login?verified=1");
+    router.replace("/login?reset=1");
   };
 
   return (
@@ -67,7 +67,7 @@ function ResetPasswordPageContent() {
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight">Password baru</h1>
           <p className="text-sm text-muted">
-            Buat password baru untuk akun iStock kamu.
+            Buat password baru untuk akun StockGo kamu.
           </p>
         </div>
 
@@ -76,10 +76,7 @@ function ResetPasswordPageContent() {
             <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-medium text-red-500">
               Link reset tidak valid atau sudah kedaluwarsa.
             </div>
-            <Link
-              href="/forgot-password"
-              className="focus-ring inline-flex h-11 w-full items-center justify-center rounded-lg border border-(--border) bg-transparent px-4 text-sm font-medium text-foreground transition hover:bg-(--surface)"
-            >
+            <Link href="/forgot-password" className={outlineLinkClasses}>
               Minta link baru
             </Link>
           </div>
@@ -138,13 +135,5 @@ function ResetPasswordPageContent() {
         )}
       </div>
     </AuthSplitLayout>
-  );
-}
-
-export default function ResetPasswordPage() {
-  return (
-    <Suspense fallback={null}>
-      <ResetPasswordPageContent />
-    </Suspense>
   );
 }

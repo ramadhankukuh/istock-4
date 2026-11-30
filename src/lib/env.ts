@@ -14,6 +14,8 @@ const envSchema = z.object({
   AUTH_TURSO_AUTH_TOKEN: z.string().optional().default(""),
   RESEND_API_KEY: z.string().optional().default(""),
   EMAIL_FROM: z.string().optional().default(""),
+  TURNSTILE_SECRET_KEY: z.string().optional().default(""),
+  NODE_ENV: z.string().optional().default("development"),
   CRON_SECRET: z.string().optional().default(""),
 });
 
@@ -33,5 +35,7 @@ export const env = {
   authTursoAuthToken: parsedEnv.AUTH_TURSO_AUTH_TOKEN,
   resendApiKey: parsedEnv.RESEND_API_KEY,
   emailFrom: parsedEnv.EMAIL_FROM,
+  turnstileSecretKey: parsedEnv.TURNSTILE_SECRET_KEY,
+  isProduction: parsedEnv.NODE_ENV === "production",
   cronSecret: parsedEnv.CRON_SECRET,
 };

@@ -1,6 +1,6 @@
-# iStock
+# StockGo
 
-iStock adalah dashboard investasi saham Indonesia dengan ringkasan IHSG,
+StockGo adalah dashboard investasi saham Indonesia dengan ringkasan IHSG,
 makroekonomi, berita, pencarian saham, chart, dan Swing Trade Screener.
 
 ## Menjalankan lokal
@@ -15,7 +15,28 @@ Environment yang dibaca `src/lib/env.ts`: `REDIS_URL`,
 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `TURSO_DATABASE_URL`,
 `TURSO_AUTH_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AUTH_TURSO_DATABASE_URL`,
-`AUTH_TURSO_AUTH_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`, dan `CRON_SECRET`.
+`AUTH_TURSO_AUTH_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`,
+`TURSTILE_SECRET_KEY`, dan `CRON_SECRET`. Satu env publik dibaca
+`src/lib/env.client.ts`: `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+
+Nilai production:
+
+```bash
+BETTER_AUTH_URL=https://www.stockgo.web.id      # dasar link di email
+EMAIL_FROM="StockGo <noreply@stockgo.web.id>"   # domain harus terverifikasi di Resend
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=...              # dibaca saat build
+TURSTILE_SECRET_KEY=...
+```
+
+### Cloudflare Turnstile
+
+Form masuk, daftar, lupa password, dan tombol kirim ulang verifikasi dilindungi
+Turnstile. Buat widget di dashboard Cloudflare, daftarkan hostname
+`stockgo.web.id` (dan `localhost` bila ingin menguji lokal), lalu isi kedua env
+di atas. Untuk dev lokal keduanya boleh kosong (verifikasi dilewati) atau diisi
+test key Cloudflare: site `1x00000000000000000000AA`, secret
+`1x0000000000000000000000000000000AA`. Di production verifikasi selalu aktif:
+bila key kosong, login/daftar gagal.
 
 ## Autentikasi (Better Auth + Resend)
 
@@ -33,6 +54,8 @@ npm run db:push
 
 - Konfigurasi auth: `src/auth.ts`; handler route: `src/app/api/auth/[...all]/route.ts`.
 - Client browser: `src/lib/auth-client.ts` (`authClient`).
+- Halaman: `/login`, `/signup`, `/forgot-password`, `/verify-email/<token>`,
+  `/reset-password/<token>`.
 - Schema Drizzle: `src/lib/db/schema/` (`auth.ts` mengikuti tabel Better Auth,
   `portfolio.ts` tabel holding portfolio per user).
 - `drizzle.config.ts` membaca `AUTH_TURSO_*` untuk tooling `db:push` / `db:generate`.

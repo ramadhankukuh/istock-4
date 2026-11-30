@@ -16,6 +16,12 @@
   --shadow: none;
   --shadow-soft: none;
   --glass: var(--background);
+  --glass-nav-tint: rgba(255, 255, 255, 0.58);
+  --glass-nav-solid: rgba(255, 255, 255, 0.96);
+  --glass-nav-border: rgba(15, 23, 42, 0.1);
+  --glass-nav-highlight: rgba(255, 255, 255, 0.85);
+  --glass-nav-sheen: rgba(255, 255, 255, 0.45);
+  --glass-nav-shadow: rgba(15, 23, 42, 0.16);
   --scrollbar-thumb: rgba(100, 116, 139, 0.45);
   --scrollbar-thumb-hover: rgba(100, 116, 139, 0.7);
 }
@@ -33,6 +39,12 @@
   --shadow: none;
   --shadow-soft: none;
   --glass: var(--background);
+  --glass-nav-tint: rgba(30, 30, 32, 0.55);
+  --glass-nav-solid: rgba(24, 24, 26, 0.96);
+  --glass-nav-border: rgba(255, 255, 255, 0.14);
+  --glass-nav-highlight: rgba(255, 255, 255, 0.18);
+  --glass-nav-sheen: rgba(255, 255, 255, 0.08);
+  --glass-nav-shadow: rgba(0, 0, 0, 0.5);
   --scrollbar-thumb: rgba(148, 163, 184, 0.3);
   --scrollbar-thumb-hover: rgba(148, 163, 184, 0.5);
 }
@@ -148,6 +160,46 @@ button:disabled {
 .glass-card {
   background: var(--surface);
   border: 1px solid var(--border);
+}
+
+/* Liquid glass (bottom nav). Default = latar hampir solid, dipakai browser
+   tanpa backdrop-filter. Jangan beri transform/filter/opacity pada induk
+   elemen ini: blur tidak akan menembus ke konten halaman. */
+.liquid-glass {
+  isolation: isolate;
+  background-color: var(--glass-nav-solid);
+  border: 1px solid var(--glass-nav-border);
+  box-shadow:
+    0 8px 32px var(--glass-nav-shadow),
+    inset 0 1px 0 var(--glass-nav-highlight);
+}
+
+/* Kilau tipis di bagian atas kaca. */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-nav-sheen), transparent 55%);
+  pointer-events: none;
+}
+
+/* Nilai blur ditulis literal (Safari lama gagal membaca var() di sini) dan
+   versi -webkit- harus ditulis sebelum versi standar. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .liquid-glass {
+    background-color: var(--glass-nav-tint);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+}
+
+/* Hormati pengaturan aksesibilitas "kurangi transparansi". */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background-color: var(--glass-nav-solid);
+  }
 }
 
 .text-muted {
