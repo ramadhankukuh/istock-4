@@ -68,8 +68,9 @@ src/
 │  ├─ providers/                theme-provider
 │  ├─ icons/                    google-icon
 │  ├─ charts/                   mini-sparkline, trading-style-chart/
-│  └─ ui/                       accordion, badge, button, card, section-heading,
-│                               skeleton, stock-logo, tab-bar, theme-toggle-button
+│  └─ ui/                       accordion, button, card, section-heading,
+│                               prompt-state, skeleton, stock-logo, tab-bar,
+│                               theme-toggle-button
 ├─ modules/                    1 folder = 1 area produk (lihat 2.1)
 ├─ hooks/                       hook generik lintas modul (use-api-resource, use-modal-behavior)
 ├─ lib/                         utilitas lintas modul (lihat 2.2)
@@ -88,6 +89,7 @@ docs/                           dokumentasi (jangan taruh doc di root)
 | `tools` | `/tools` + `/tools/<slug>` | `registry.ts` (daftar tool), `ToolHeaderCard`, `ToolPageLayout`; Public API: `index.ts`. Sub-folder per tool: `foreign-flow`, `konglo-tracker`, `uw-tracker`, dan 7 kalkulator |
 | `auth` | `/login`, `/signup`, `/forgot-password`, `/reset-password/<token>`, `/verify-email/<token>` | Semua memakai `AuthSplitLayout` (berisi `AuthHeader`). Lihat bagian 8.2 |
 | `legal` | `/kebijakan-privasi`, `/syarat-ketentuan` | `legal-page.tsx` + `data/` |
+| `not-found` | URL tak dikenal (404) | `components/not-found-page.tsx`, dirender `app/not-found.tsx` |
 
 > **Nama sub-modul = domain, bukan URL.** Contoh: kode IHSG ada di `modules/home/ihsg/`, kode Swing Screener ada di `modules/explore/swing-screener/` — bukan tersebar di `components/` atau `lib/`.
 
@@ -331,6 +333,7 @@ Perbarui `lib/data/trade-holidays.json` **setiap tahun** sebelum Desember. Data 
 - Jangan memberi `transform`, `filter`, `opacity` < 1, atau `overflow: hidden` pada induk nav: blur berhenti menembus konten.
 - Jangan memakai filter SVG di `backdrop-filter` (hanya jalan di Chromium).
 - `--glass` (header) berbeda dan sengaja solid.
+- Bottom nav hanya tampil di path yang persis sama dengan navItems (`lib/site.ts`).
 
 ### 8.2 Autentikasi & keamanan
 - Halaman: `/login` dan `/signup` terpisah; `callbackUrl` diteruskan antar keduanya dan selalu lewat `sanitizeCallbackUrl`.

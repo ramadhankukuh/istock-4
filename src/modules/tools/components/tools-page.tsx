@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   BarChart3,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { tools } from "@/modules/tools/registry";
 import { cn } from "@/lib/utils/cn";
@@ -28,17 +27,7 @@ export default function ToolsPage() {
 
   return (
     <section className="space-y-6">
-      {/* ── Hero ── */}
-      <div className="rounded-4xl border border-(--border) bg-(--surface) p-6 shadow-(--shadow) sm:p-8">
-        <Badge variant="secondary">All Tools</Badge>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Tools Saham untuk Analisis & Kalkulasi
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted sm:text-base">
-          Kumpulan tools analisis saham, kalkulator investasi, dan pelacak data
-          pasar dalam satu tempat.
-        </p>
-      </div>
+      <h1 className="sr-only">Tools</h1>
 
       {/* ── Category pills ── */}
       <div className="flex flex-wrap gap-2">

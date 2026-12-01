@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Briefcase } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PromptState } from "@/components/ui/prompt-state";
 import {
   Card,
   CardContent,
@@ -23,30 +23,6 @@ import {
   totalSummary,
 } from "@/modules/portfolio/lib/portfolio-math";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
-
-function GuestPrompt() {
-  return (
-    <div className="rounded-4xl border border-(--border) p-6">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-3">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            Portfolio pribadi kamu
-          </h2>
-          <p className="max-w-xl text-sm text-muted">
-            Simpan aset saham Indonesia, pantau nilai dan P&amp;L secara
-            otomatis. Login untuk mengakses portfolio kamu.
-          </p>
-        </div>
-        <Link
-          href="/login?callbackUrl=%2Fportfolio"
-          className="focus-ring inline-flex shrink-0 items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:opacity-90"
-        >
-          Login untuk akses
-        </Link>
-      </div>
-    </div>
-  );
-}
 
 export default function PortfolioPage() {
   const { data: session, isPending: isSessionPending } = authClient.useSession();
@@ -77,28 +53,9 @@ export default function PortfolioPage() {
     }
   };
 
-  const header = (
-    <div className="rounded-4xl border border-(--border) bg-(--surface) p-6 shadow-(--shadow) sm:p-8">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-(--surface-strong)">
-          <Briefcase className="h-5 w-5 text-(--accent)" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Portfolio
-          </h1>
-          <p className="text-sm text-muted">
-            Pantau aset saham Indonesia kamu dalam satu tempat.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-
   if (isSessionPending) {
     return (
       <section className="space-y-6">
-        {header}
         <Skeleton className="h-48 w-full rounded-4xl" />
       </section>
     );
@@ -106,16 +63,22 @@ export default function PortfolioPage() {
 
   if (!isAuthenticated) {
     return (
-      <section className="space-y-6">
-        {header}
-        <GuestPrompt />
+      <section>
+        <PromptState
+          icon={Lock}
+          titleAs="h1"
+          title="Portfolio pribadi kamu"
+          description="Simpan aset saham Indonesia, pantau nilai dan P&amp;L secara otomatis. Login untuk mengakses portfolio kamu."
+          actionHref="/login?callbackUrl=%2Fportfolio"
+          actionLabel="Login untuk akses"
+        />
       </section>
     );
   }
 
   return (
     <section className="space-y-6">
-      {header}
+      <h1 className="sr-only">Portfolio</h1>
 
       {/* Ringkasan */}
       <div className="grid gap-4 sm:grid-cols-3">

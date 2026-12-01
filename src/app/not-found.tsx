@@ -1,0 +1,5 @@
+import NotFoundPage from "@/modules/not-found/components/not-found-page";
+
+export default function NotFound() {
+  return <NotFoundPage />;
+}

@@ -21,7 +21,8 @@ src/modules/
 ├─ tools/           halaman "/tools" dan semua "/tools/<slug>" (registry.ts + satu folder per tool;
 │                   kerangka halaman kalkulator memakai components/tool-page-layout.tsx)
 ├─ auth/            halaman "/login", "/signup", dan alur email/password
-└─ legal/           halaman "/kebijakan-privasi" dan "/syarat-ketentuan"
+├─ legal/           halaman "/kebijakan-privasi" dan "/syarat-ketentuan"
+└─ not-found/       halaman 404 (dirender app/not-found.tsx)
 ```
 
 Setiap modul membawa `components/`, `hooks/`, `services/`, `lib/`, `data/`,

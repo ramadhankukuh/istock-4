@@ -25,13 +25,17 @@ const AUTH_ROUTES = [
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
-  const isToolPage = pathname.startsWith("/tools/");
   // Halaman auth pakai layout full-screen sendiri (tanpa header & bottom nav).
   const isAuthPage = AUTH_ROUTES.some((route) => isActive(pathname, route));
 
   if (isAuthPage) {
     return <>{children}</>;
   }
+
+  // Bottom nav hanya di halaman utama (path persis), bukan di sub-halaman.
+  const showBottomNav = navItems.some(
+    (item) => !item.disabled && item.href === pathname,
+  );
 
   const activeNavIndex = navItems.findIndex(
     (item) => !item.disabled && isActive(pathname, item.href),
@@ -157,11 +161,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className={`mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 ${isToolPage ? "pb-6" : "pb-24"}`}>
+      <main className={`mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6 ${showBottomNav ? "pb-24" : "pb-6"}`}>
         {children}
       </main>
 
-      {!isToolPage && (
+      {showBottomNav && (
       /* ── Mobile bottom navbar ── */
       <nav className="fixed inset-x-4 bottom-4 z-40 sm:inset-x-8 md:hidden">
         <div className="liquid-glass relative mx-auto max-w-2xl rounded-4xl p-1.5">
