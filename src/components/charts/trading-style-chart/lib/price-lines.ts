@@ -5,8 +5,9 @@ import type { ChartRange, TradeSetupOverlay } from "@/types/chart";
 /**
  * Garis harga BOW/TP1/TP2/SL via native createPriceLine (garis solid
  * membentang penuh + label harga otomatis di axis kanan, tanpa teks title),
- * lalu previous close (garis putus-putus) hanya untuk range 1D.
- * Urutan push persis: BOW → TP1 → TP2 (bila ada) → SL → previous close.
+ * lalu garis acuan putus-putus: harga acuan chart line (semua range), atau
+ * previous close untuk candle range 1D.
+ * Urutan push persis: BOW → TP1 → TP2 (bila ada) → SL → garis acuan.
  */
 export function addPriceLines({
   series,
@@ -15,13 +16,15 @@ export function addPriceLines({
   dark,
   activeRange,
   previousClose,
+  basePrice,
 }: {
-  series: ISeriesApi<"Candlestick" | "Line">;
+  series: ISeriesApi<"Candlestick" | "Baseline">;
   tradeSetup?: TradeSetupOverlay | null;
   isCandle: boolean;
   dark: boolean;
   activeRange: ChartRange;
   previousClose?: number | null;
+  basePrice?: number | null;
 }): IPriceLine[] {
   const priceLines: IPriceLine[] = [];
 
@@ -68,11 +71,13 @@ export function addPriceLines({
     );
   }
 
-  // ── Previous close reference line (garis putus-putus) — hanya range 1D ──
-  if (activeRange === "1D" && previousClose != null) {
+  // ── Garis acuan putus-putus ──
+  const referencePrice =
+    basePrice ?? (activeRange === "1D" ? previousClose : null);
+  if (referencePrice != null) {
     priceLines.push(
       series.createPriceLine({
-        price: previousClose,
+        price: referencePrice,
         color: "#94a3b8",
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,

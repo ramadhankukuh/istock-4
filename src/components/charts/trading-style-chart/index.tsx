@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  BaselineSeries,
   CandlestickSeries,
-  LineSeries,
   createChart,
 } from "lightweight-charts";
 import type {
@@ -24,6 +24,7 @@ import { buildChartOptions, INTERACTION_OPTIONS } from "./lib/chart-options";
 import { formatHoverDate, formatUTCClock, formatUTCStamp } from "./lib/time-format";
 import { computeTooltipPosition } from "./lib/tooltip-position";
 import { buildSeriesInput } from "./lib/series-input";
+import { buildBaselineOptions } from "./lib/baseline-options";
 import { addPriceLines } from "./lib/price-lines";
 
 type Props = {
@@ -95,42 +96,28 @@ export default function TradingStyleChart({
     chart.applyOptions(INTERACTION_OPTIONS);
 
     // ── Siapkan data berdasarkan range & style aktif ──
-    const { activeRange, intradayPoints, useIntraday, useHourly, effectiveStyle, seriesData } =
+    const { activeRange, useIntraday, useHourly, effectiveStyle, seriesData } =
       buildSeriesInput({ candles, range, style, intraday, intradayDate, hourly });
 
-    let mainSeries: ISeriesApi<"Candlestick" | "Line">;
+    let mainSeries: ISeriesApi<"Candlestick" | "Baseline">;
     let isCandle = false;
+    // Harga acuan chart line; null untuk candle.
+    let basePrice: number | null = null;
 
     if (effectiveStyle === "line") {
-      // 1D: warna garis mengikuti arah hari — merah bila harga terakhir di
-      // bawah penutupan hari sebelumnya, hijau bila di atas. Untuk range lain
-      // (line atas candle harian) tetap hijau.
-      const lastIntradayPoint = intradayPoints[intradayPoints.length - 1];
-      const lastPrice =
-        lastIntradayPoint != null
-          ? (lastIntradayPoint.close ?? lastIntradayPoint.price ?? null)
-          : (() => {
-              const lastPoint = seriesData[seriesData.length - 1];
-              return lastPoint && "value" in lastPoint ? lastPoint.value : null;
-            })();
+      // 1D: acuan = penutupan hari sebelumnya. Range lain: titik pertama range.
       const firstPoint = seriesData[0];
-      const firstPrice =
+      basePrice =
         activeRange === "1D" && previousClose != null
           ? previousClose
           : firstPoint && "value" in firstPoint
             ? firstPoint.value
             : null;
-      const dayIsDown =
-        firstPrice != null && lastPrice != null && lastPrice < firstPrice;
 
-      const green = "#22c55e";
-      const red = "#ef4444";
-      mainSeries = chart.addSeries(LineSeries, {
-        color: dayIsDown ? red : green,
-        lineWidth: 3,
-        priceLineVisible: false,
-        lastValueVisible: true,
-      });
+      mainSeries = chart.addSeries(
+        BaselineSeries,
+        buildBaselineOptions(basePrice),
+      );
     } else {
       isCandle = true;
       mainSeries = chart.addSeries(CandlestickSeries, {
@@ -164,7 +151,15 @@ export default function TradingStyleChart({
       });
     }
 
-    const priceLines = addPriceLines({ series: mainSeries, tradeSetup, isCandle, dark, activeRange, previousClose });
+    const priceLines = addPriceLines({
+      series: mainSeries,
+      tradeSetup,
+      isCandle,
+      dark,
+      activeRange,
+      previousClose,
+      basePrice,
+    });
 
     // ── Blok zona teal(atas)/pink(bawah) dari SL sampai TP, terbagi persis di
     //    garis entry (BOW). Koordinat piksel TIDAK dibaca langsung setelah

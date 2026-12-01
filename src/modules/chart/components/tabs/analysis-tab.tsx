@@ -98,7 +98,7 @@ export function AnalysisTab({ data }: { data: ChartData }) {
                   <span className="w-24 shrink-0 text-xs text-muted">
                     {segment.label}
                   </span>
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-(--surface-strong)">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-(--border)">
                     <div
                       className="h-full rounded-full"
                       style={{
@@ -150,7 +150,7 @@ export function AnalysisTab({ data }: { data: ChartData }) {
         </div>
 
         {targetPosition !== null && (
-          <div className="relative mt-4 h-2 w-full rounded-full bg-(--surface-strong)">
+          <div className="relative mt-4 h-2 w-full rounded-full bg-(--border)">
             {meanPosition !== null && (
               <div
                 className="absolute -top-0.5 h-3 w-0.5 bg-(--accent)"

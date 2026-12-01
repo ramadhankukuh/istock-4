@@ -4,6 +4,7 @@
 @variant dark ([data-theme="dark"] &);
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #0f172a;
   --muted: #64748b;
@@ -27,6 +28,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --background: #121212;
   --foreground: #e2e8f0;
   --muted: #94a3b8;
@@ -74,6 +76,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-space-grotesk), sans-serif;
+}
+
+/* Autofill browser menimpa background input (putih/biru muda). Latar tidak bisa
+   diganti lewat background-color, jadi ditutup dengan inset box-shadow. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--background) inset;
+}
+
+/* Saat fokus, ring tetap harus terlihat (ring Tailwind juga box-shadow). */
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  box-shadow:
+    0 0 0 1000px var(--background) inset,
+    0 0 0 2px var(--ring);
 }
 
 button:not(:disabled) {

@@ -342,10 +342,20 @@ Perbarui `lib/data/trade-holidays.json` **setiap tahun** sebelum Desember. Data 
 - Turnstile: daftar endpoint di `CAPTCHA_ENDPOINTS`. Form yang memanggil endpoint tersebut wajib memakai `useTurnstile()` + `<TurnstileWidget key={captcha.widgetKey} …/>`, mengirim `fetchOptions: captcha.fetchOptions`, menonaktifkan tombol saat `!captcha.isReady`, dan memanggil `captcha.reset()` setelah request (token sekali pakai).
 - Error: cek `getSecurityErrorMessage()` lebih dulu, lalu `error.code`. Jangan menyimpulkan dari status 403 saja (captcha juga 403).
 - Lupa password: pesan sukses tetap sama walau email tidak terdaftar.
+- Mode guest di `ProfileDialog` hanya punya satu tombol “Login untuk akses” menuju `/login?callbackUrl=…` (pilihan email/Google ada di halaman itu).
 - Tidak ada halaman `/settings`. Logout, tema, dan link legal ada di `ProfileDialog`. Ganti password lewat lupa password.
 - Teks legal di `modules/legal/data/`; bila data yang dikumpulkan atau penyedia pihak ketiga berubah, perbarui teks **dan** tanggal di `legal-page.tsx`.
 
 - Jangan membuat primitive UI baru (`Input`, `Panel`, dst.) kecuali class-nya **identik** dengan yang sudah ada dan kamu mengganti semua pemakaian yang cocok. Primitive yang tidak dipakai = kode mati.
+
+### 8.3 Dark mode & track
+- `color-scheme` diset per tema di `globals.css`, dan autofill input ditimpa di sana. Jangan dihapus: tanpa itu input jadi putih di dark mode. Widget pihak ketiga ber-iframe diberi `[color-scheme:normal]`.
+- Track progress/range memakai `bg-(--border)`. `--surface-strong` sama dengan `--background`, jadi tidak terlihat bila dipakai sebagai track.
+
+### 8.4 Grafik
+- Tab default `/chart` = `plan` (di `app/chart/page.tsx` **dan** `parseTab` pada `use-chart-page.ts`).
+- Chart line = hijau di atas harga acuan, merah di bawahnya, area samar, dan garis acuan putus-putus. `/chart`: `BaselineSeries` (`trading-style-chart/lib/baseline-options.ts`), acuan = previous close (1D) atau titik pertama range. IHSG: gradient Recharts (`home/ihsg/lib/baseline-split.ts`), acuan = previous close.
+- Recharts: set `accessibilityLayer={false}` pada chart yang tidak boleh memunculkan garis fokus saat diketuk.
 
 ---
 

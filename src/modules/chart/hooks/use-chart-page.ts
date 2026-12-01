@@ -30,7 +30,7 @@ function parseTab(value: string | null): ChartTab {
   if (value && (VALID_TABS as string[]).includes(value)) {
     return value as ChartTab;
   }
-  return "keystats";
+  return "plan";
 }
 
 export function useChartPage(initialSymbol: string, initialTab: string) {

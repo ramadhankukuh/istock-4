@@ -9,7 +9,7 @@ type ChartRouteProps = {
 export default async function ChartRoute({ searchParams }: ChartRouteProps) {
   const params = await searchParams;
   const symbol = (params.symbol ?? "BBRI").toUpperCase();
-  const tab = params.tab ?? "keystats";
+  const tab = params.tab ?? "plan";
 
   return (
     <Suspense fallback={<ChartPageSkeleton />}>

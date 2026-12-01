@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { getBaselineSplit } from "@/modules/home/ihsg/lib/baseline-split";
 
 type DataPoint = {
   time: string;
@@ -18,19 +19,18 @@ type DataPoint = {
 type Props = {
   data: DataPoint[];
   prevClose: number | null;
-  positive?: boolean;
-  /** "stockbit" = OPSI 1, "intraday-only" = OPSI 2 */
-  mode?: "stockbit" | "intraday-only";
 };
 
-// ──────────────────────────────────────────────────
-// OPSI 1 — Meniru Stockbit
-// ──────────────────────────────────────────────────
-// Sisipkan prevClose sebagai titik "09:00" di awal
-// data intraday.  Garis grafik mulai dari ReferenceLine
-// lalu drop ke harga sesungguhnya.
-// ──────────────────────────────────────────────────
-function prepareStockbitData(
+const UP_COLOR = "#14b8a6";
+const DOWN_COLOR = "#ef4444";
+const STROKE_ID = "ihsg-stroke-gradient";
+const FILL_ID = "ihsg-fill-gradient";
+const EDGE_OPACITY = 0.3;
+const BASE_OPACITY = 0.02;
+
+// Sisipkan prevClose sebagai titik "09:00" di awal data intraday supaya garis
+// grafik mulai dari ReferenceLine (meniru Stockbit).
+function prependPrevClose(
   original: DataPoint[],
   prevClose: number | null,
 ): DataPoint[] {
@@ -40,42 +40,18 @@ function prepareStockbitData(
   return [{ time: "09:00", price: prevClose }, ...original];
 }
 
-// ──────────────────────────────────────────────────
-// OPSI 2 — Autoscale Intraday
-// ──────────────────────────────────────────────────
-// Y-Axis domain hanya dari data intraday (prevClose
-// tidak ikut skala).  ReferenceLine digambar di atas
-// area chart — mungkin terpotong tapi intraday penuh.
-// ──────────────────────────────────────────────────
-function computeIntradayDomain(prices: number[]): [number, number] {
-  const intraMin = Math.min(...prices);
-  const intraMax = Math.max(...prices);
-  const intraRange = intraMax - intraMin || 1;
-  const pad = intraRange * 0.02; // 2 % padding tipis
-  return [intraMin - pad, intraMax + pad];
+function computeDomain(prices: number[]): [number, number] {
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const pad = (max - min || 1) * 0.02; // 2 % padding tipis
+  return [min - pad, max + pad];
 }
 
-export default function IHSGRechartsChart({
-  data,
-  prevClose,
-  positive = true,
-  mode = "stockbit",
-}: Props) {
-  const stroke = positive ? "#14b8a6" : "#ef4444";
-  const gradientId = "ihsg-recharts-gradient";
-
-  // ── Pilih data & domain sesuai mode ─────────────
-  const chartData = useMemo(() => {
-    if (mode === "stockbit") return prepareStockbitData(data, prevClose);
-    return data;
-  }, [data, prevClose, mode]);
-
-  const yDomain = useMemo(() => {
-    if (mode === "intraday-only")
-      return computeIntradayDomain(chartData.map((d) => d.price));
-    // stockbit mode: hitung dari data yg sudah disisipi prevClose
-    return computeIntradayDomain(chartData.map((d) => d.price));
-  }, [chartData, mode]);
+export default function IHSGRechartsChart({ data, prevClose }: Props) {
+  const chartData = useMemo(
+    () => prependPrevClose(data, prevClose),
+    [data, prevClose],
+  );
 
   if (data.length < 2) {
     return (
@@ -84,6 +60,12 @@ export default function IHSGRechartsChart({
       </div>
     );
   }
+
+  const prices = chartData.map((d) => d.price);
+  const basePrice = prevClose ?? prices[0];
+  const { offset, isFlat } = getBaselineSplit(prices, basePrice);
+  const hasUp = offset > 0;
+  const hasDown = offset < 1;
 
   return (
     <div className="h-full w-full" style={{ pointerEvents: "none" }}>
@@ -96,39 +78,60 @@ export default function IHSGRechartsChart({
         <AreaChart
           data={chartData}
           margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+          accessibilityLayer={false}
         >
           <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={stroke} stopOpacity={0.3} />
-              <stop offset="100%" stopColor={stroke} stopOpacity={0.02} />
+            {/* Garis: pergantian warna tegas tepat di harga acuan. */}
+            <linearGradient id={STROKE_ID} x1="0" y1="0" x2="0" y2="1">
+              {hasUp && <stop offset={0} stopColor={UP_COLOR} />}
+              {hasUp && <stop offset={offset} stopColor={UP_COLOR} />}
+              {hasDown && <stop offset={offset} stopColor={DOWN_COLOR} />}
+              {hasDown && <stop offset={1} stopColor={DOWN_COLOR} />}
+            </linearGradient>
+            {/* Area samar: memudar ke arah harga acuan. */}
+            <linearGradient id={FILL_ID} x1="0" y1="0" x2="0" y2="1">
+              {hasUp && (
+                <stop offset={0} stopColor={UP_COLOR} stopOpacity={EDGE_OPACITY} />
+              )}
+              {hasUp && (
+                <stop offset={offset} stopColor={UP_COLOR} stopOpacity={BASE_OPACITY} />
+              )}
+              {hasDown && (
+                <stop offset={offset} stopColor={DOWN_COLOR} stopOpacity={BASE_OPACITY} />
+              )}
+              {hasDown && (
+                <stop offset={1} stopColor={DOWN_COLOR} stopOpacity={EDGE_OPACITY} />
+              )}
             </linearGradient>
           </defs>
 
           {/* Hidden axes — required by Recharts for scale computation */}
           <XAxis dataKey="time" hide />
-          <YAxis hide domain={yDomain} />
-
-          {/* Reference line untuk Previous Close */}
-          {prevClose !== null && (
-            <ReferenceLine
-              y={prevClose}
-              stroke="#4B5563"
-              strokeDasharray="4 4"
-              strokeWidth={1.5}
-            />
-          )}
+          <YAxis hide domain={computeDomain(prices)} />
 
           <Area
             type="linear"
             dataKey="price"
-            stroke={stroke}
+            baseValue={basePrice}
+            stroke={isFlat ? UP_COLOR : `url(#${STROKE_ID})`}
             strokeWidth={2.5}
-            fill={`url(#${gradientId})`}
+            fill={`url(#${FILL_ID})`}
+            fillOpacity={1}
             dot={false}
             activeDot={false}
             isAnimationActive={false}
             connectNulls={false}
           />
+
+          {/* Garis putus-putus harga acuan (previous close) */}
+          {prevClose !== null && (
+            <ReferenceLine
+              y={prevClose}
+              stroke="#94a3b8"
+              strokeDasharray="4 4"
+              strokeWidth={1.5}
+            />
+          )}
         </AreaChart>
       </ResponsiveContainer>
     </div>

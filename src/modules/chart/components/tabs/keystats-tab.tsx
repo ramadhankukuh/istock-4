@@ -149,7 +149,9 @@ export function KeystatsTab({ data }: { data: ChartData }) {
         <Section title="Revenue vs Earnings">
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
+              {/* accessibilityLayer mati: SVG yang bisa difokus memunculkan
+                  garis tepi (focus outline) saat chart diketuk. */}
+              <BarChart data={chartData} accessibilityLayer={false}>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   stroke="rgba(148, 163, 184, 0.22)"

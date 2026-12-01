@@ -15,7 +15,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/providers/theme-provider";
 import { ThemeToggleButton } from "@/components/ui/theme-toggle-button";
-import GoogleIcon from "@/components/icons/google-icon";
 import { authClient } from "@/lib/auth-client";
 import { useModalBehavior } from "@/hooks/use-modal-behavior";
 
@@ -44,11 +43,11 @@ export function ProfileDialog({
   const user = session?.user;
   const initials = getInitials(user?.name);
 
-  const handleGoogleSignIn = () => {
-    authClient.signIn.social({
-      provider: "google",
-      callbackURL: window.location.pathname,
-    });
+  const handleLogin = () => {
+    onClose();
+    router.push(
+      `/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
+    );
   };
 
   const handleSignOut = async () => {
@@ -146,41 +145,11 @@ export function ProfileDialog({
 
                   {/* Login button */}
                   <Button
-                    className="w-full gap-3 py-2.5 text-sm"
-                    onClick={handleGoogleSignIn}
+                    className="w-full py-2.5 text-sm"
+                    onClick={handleLogin}
                   >
-                    <GoogleIcon className="h-5 w-5 shrink-0" />
-                    <span>Login dengan Google</span>
+                    Login untuk akses
                   </Button>
-                  <p className="mt-3 text-center text-[11px] text-muted">
-                    atau{" "}
-                    <Link
-                      href={`/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`}
-                      onClick={onClose}
-                      className="underline underline-offset-2 hover:text-foreground"
-                    >
-                      masuk dengan email
-                    </Link>
-                  </p>
-                  <p className="mt-2 text-center text-[11px] text-muted">
-                    Dengan sign in, kamu setuju dengan{" "}
-                    <Link
-                      href="/syarat-ketentuan"
-                      onClick={onClose}
-                      className="underline underline-offset-2 hover:text-foreground"
-                    >
-                      Syarat &amp; Ketentuan
-                    </Link>{" "}
-                    dan{" "}
-                    <Link
-                      href="/kebijakan-privasi"
-                      onClick={onClose}
-                      className="underline underline-offset-2 hover:text-foreground"
-                    >
-                      Kebijakan Privasi
-                    </Link>{" "}
-                    kami.
-                  </p>
                 </div>
               )}
 

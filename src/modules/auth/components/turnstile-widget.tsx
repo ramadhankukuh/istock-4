@@ -68,7 +68,12 @@ export default function TurnstileWidget({
 
   return (
     <div className="space-y-2">
-      <div ref={containerRef} className="min-h-[65px] w-full" />
+      {/* color-scheme normal: tanpa ini iframe pihak ketiga bisa diberi latar
+          putih solid oleh browser saat halaman memakai color-scheme dark. */}
+      <div
+        ref={containerRef}
+        className="min-h-[65px] w-full [color-scheme:normal]"
+      />
       {hasError && (
         <p className="text-xs text-red-500">
           Verifikasi keamanan gagal dimuat. Periksa koneksi atau pemblokir iklan,

@@ -170,7 +170,6 @@ export default function IHSGChartCard({
                 <IHSGRechartsChart
                   data={intraday}
                   prevClose={prevClose}
-                  positive={isUp}
                 />
               </div>
             ) : null}
