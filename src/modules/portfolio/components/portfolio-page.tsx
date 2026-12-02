@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PromptState } from "@/components/ui/prompt-state";
 import { TabBar } from "@/components/ui/tab-bar";
 import { authClient } from "@/lib/auth-client";
+import { useSessionGate } from "@/hooks/use-session-gate";
 import { usePortfolio } from "@/modules/portfolio/hooks/use-portfolio";
 import { usePortfolioTransactions } from "@/modules/portfolio/hooks/use-portfolio-transactions";
 import { groupHoldingsBySymbol } from "@/modules/portfolio/lib/portfolio-groups";
@@ -46,8 +47,13 @@ function ListSkeleton() {
   );
 }
 
+// Tinggi header (61) + padding atas <main> (16 / lg 24) + area bottom nav (pb-24 = 96)
+const GUEST_MIN_H =
+  "flex min-h-[calc(100dvh-173px)] items-center justify-center lg:min-h-[calc(100dvh-181px)]";
+
 export default function PortfolioPage() {
-  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const { data: session } = authClient.useSession();
+  const gate = useSessionGate();
   const isAuthenticated = !!session?.user;
 
   const {
@@ -159,9 +165,9 @@ export default function PortfolioPage() {
     await reload();
   };
 
-  if (isSessionPending) {
+  if (gate === "loading") {
     return (
-      <section className="space-y-6">
+      <section className={GUEST_MIN_H}>
         <Skeleton className="h-48 w-full rounded-4xl" />
       </section>
     );
@@ -169,7 +175,7 @@ export default function PortfolioPage() {
 
   if (!isAuthenticated) {
     return (
-      <section>
+      <section className={GUEST_MIN_H}>
         <PromptState
           icon={Lock}
           titleAs="h1"
