@@ -1,68 +1,44 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, asc, eq } from "drizzle-orm";
 import { authDb } from "@/lib/db/auth-db";
-import { portfolioHolding } from "@/lib/db/schema";
-import { redis } from "@/lib/redis/redis";
-import { REDIS_KEYS } from "@/lib/redis/keys";
-import { rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import {
+  portfolioBroker,
+  portfolioHolding,
+  portfolioTransaction,
+} from "@/lib/db/schema";
 import { getSession, unauthenticatedResponse } from "@/lib/server/require-session";
 import {
-  addHoldingSchema,
   deleteHoldingSchema,
-  updateHoldingSchema,
+  editHoldingSchema,
 } from "@/modules/portfolio/lib/portfolio-schemas";
-import { mergeAverage } from "@/modules/portfolio/lib/portfolio-math";
+import { scaleCostFee, mergeOnBrokerChange } from "@/modules/portfolio/lib/portfolio-math";
 import type { PortfolioHolding } from "@/modules/portfolio/types";
+import {
+  INVALID_SYMBOL,
+  getCurrentPriceBySymbol,
+  getOptionalSymbol,
+  listBrokersWithActiveLots,
+  notFoundResponse,
+  parseJsonBody,
+  sumActiveLotsByBroker,
+  validationErrorResponse,
+  enforceWriteRateLimit,
+} from "@/modules/portfolio/services/portfolio-shared.service";
 
-const WRITE_RATE_LIMIT = { limit: 30, windowSec: 60, prefix: "rl:portfolio" };
-
-type StockSummaryPayload = {
-  items?: Array<{ stockCode?: unknown; close?: unknown }>;
-};
-
-function parseJsonBody(body: unknown): Record<string, unknown> | null {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  return body as Record<string, unknown>;
-}
-
-function validationErrorResponse(message: string) {
-  return NextResponse.json({ error: message }, { status: 400 });
-}
-
-/**
- * Harga penutupan terakhir per simbol dari cache Redis `stockSummary`
- * (ditulis cron hari bursa). null bila cache kosong / simbol tidak ada.
- */
-async function getCurrentPriceBySymbol(
-  symbols: string[],
-): Promise<Map<string, number>> {
-  const priceBySymbol = new Map<string, number>();
-  if (symbols.length === 0) return priceBySymbol;
-
-  const cached = await redis.get<StockSummaryPayload>(REDIS_KEYS.stockSummary);
-  const items = cached?.items;
-  if (!Array.isArray(items)) return priceBySymbol;
-
-  const wanted = new Set(symbols);
-  for (const item of items) {
-    const code = typeof item.stockCode === "string" ? item.stockCode : "";
-    if (!wanted.has(code)) continue;
-    const close = Number(item.close);
-    if (Number.isFinite(close) && close > 0) {
-      priceBySymbol.set(code, close);
-    }
-  }
-  return priceBySymbol;
-}
-
-async function listHoldings(userId: string): Promise<PortfolioHolding[]> {
+async function listHoldings(
+  userId: string,
+  symbol?: string | null,
+): Promise<PortfolioHolding[]> {
   const rows = await authDb
     .select()
     .from(portfolioHolding)
-    .where(eq(portfolioHolding.userId, userId))
+    .where(
+      symbol
+        ? and(eq(portfolioHolding.userId, userId), eq(portfolioHolding.symbol, symbol))
+        : eq(portfolioHolding.userId, userId),
+    )
     .orderBy(asc(portfolioHolding.createdAt));
 
   const prices = await getCurrentPriceBySymbol(rows.map((row) => row.symbol));
@@ -70,26 +46,69 @@ async function listHoldings(userId: string): Promise<PortfolioHolding[]> {
   return rows.map((row) => ({
     id: row.id,
     symbol: row.symbol,
+    brokerId: row.brokerId,
+    brokerName: "",
     lots: row.lots,
     avgPrice: row.avgPrice,
+    costFee: row.costFee,
     currentPrice: prices.get(row.symbol) ?? null,
   }));
 }
 
-export async function getPortfolio(): Promise<NextResponse> {
+/** GET /api/portfolio — posisi aktif (+ broker + realized total, filter simbol opsional). */
+export async function getPortfolio(req: Request): Promise<NextResponse> {
   const session = await getSession();
   if (!session) return unauthenticatedResponse();
 
-  const items = await listHoldings(session.user.id);
-  return NextResponse.json({ items });
+  const symbol = getOptionalSymbol(req);
+  if (symbol === INVALID_SYMBOL) {
+    return validationErrorResponse("Kode saham tidak valid");
+  }
+
+  const userId = session.user.id;
+  const items = await listHoldings(userId, symbol);
+  const lotsByBroker = await sumActiveLotsByBroker(userId);
+  const brokers = await listBrokersWithActiveLots(userId, lotsByBroker);
+
+  const nameById = new Map(brokers.map((b) => [b.id, b.name]));
+  const withNames = items.map((item) => ({
+    ...item,
+    brokerName: nameById.get(item.brokerId) ?? "",
+  }));
+
+  const sellRows = await authDb
+    .select({ realizedPnl: portfolioTransaction.realizedPnl })
+    .from(portfolioTransaction)
+    .where(
+      symbol
+        ? and(
+            eq(portfolioTransaction.userId, userId),
+            eq(portfolioTransaction.side, "SELL"),
+            eq(portfolioTransaction.symbol, symbol),
+          )
+        : and(
+            eq(portfolioTransaction.userId, userId),
+            eq(portfolioTransaction.side, "SELL"),
+          ),
+    );
+  const realizedTotal = sellRows.reduce(
+    (sum, row) => sum + (row.realizedPnl ?? 0),
+    0,
+  );
+
+  return NextResponse.json({ items: withNames, brokers, realizedTotal });
 }
 
-export async function postPortfolio(req: Request): Promise<NextResponse> {
+/**
+ * PATCH /api/portfolio — koreksi manual lot/harga/broker.
+ * Tidak membuat transaksi dan tidak menghasilkan realized P/L.
+ */
+export async function patchPortfolio(req: Request): Promise<NextResponse> {
   const session = await getSession();
   if (!session) return unauthenticatedResponse();
 
-  const limit = await rateLimit(req, WRITE_RATE_LIMIT);
-  if (!limit.ok) return rateLimitedResponse(limit.retryAfter);
+  const limited = await enforceWriteRateLimit(req);
+  if (limited) return limited;
 
   let body: unknown;
   try {
@@ -97,125 +116,118 @@ export async function postPortfolio(req: Request): Promise<NextResponse> {
   } catch {
     return validationErrorResponse("Body request tidak valid.");
   }
-  const parsed = addHoldingSchema.safeParse(parseJsonBody(body));
+  const parsed = editHoldingSchema.safeParse(parseJsonBody(body));
   if (!parsed.success) {
     return validationErrorResponse(
       parsed.error.issues[0]?.message ?? "Data tidak valid.",
     );
   }
+  const { id, lots, avgPrice, brokerId } = parsed.data;
+  const userId = session.user.id;
 
-  const { symbol, lots, avgPrice } = parsed.data;
+  const existing = await authDb
+    .select()
+    .from(portfolioHolding)
+    .where(and(eq(portfolioHolding.id, id), eq(portfolioHolding.userId, userId)))
+    .limit(1);
+  if (existing.length === 0) return notFoundResponse("Aset tidak ditemukan.");
+  const holding = existing[0];
+
+  const targetBroker = await authDb
+    .select({ id: portfolioBroker.id })
+    .from(portfolioBroker)
+    .where(
+      and(eq(portfolioBroker.userId, userId), eq(portfolioBroker.id, brokerId)),
+    )
+    .limit(1);
+  if (targetBroker.length === 0) return notFoundResponse("Broker tidak ditemukan.");
+
+  const costFee = scaleCostFee(holding.costFee, holding.lots, lots);
+  const brokerChanged = holding.brokerId !== brokerId;
+
+  // Broker sama → update baris; broker beda → gabung bila target sudah punya posisi.
+  await authDb.transaction(async (tx) => {
+    if (!brokerChanged) {
+      await tx
+        .update(portfolioHolding)
+        .set({ lots, avgPrice, costFee, updatedAt: new Date() })
+        .where(eq(portfolioHolding.id, holding.id));
+      return;
+    }
+
+    const target = await tx
+      .select()
+      .from(portfolioHolding)
+      .where(
+        and(
+          eq(portfolioHolding.userId, userId),
+          eq(portfolioHolding.symbol, holding.symbol),
+          eq(portfolioHolding.brokerId, brokerId),
+        ),
+      )
+      .limit(1);
+
+    if (target.length === 0) {
+      await tx
+        .update(portfolioHolding)
+        .set({ brokerId, lots, avgPrice, costFee, updatedAt: new Date() })
+        .where(eq(portfolioHolding.id, holding.id));
+      return;
+    }
+
+    const merged = mergeOnBrokerChange(
+      { lots, avgPrice, costFee },
+      { lots: target[0].lots, avgPrice: target[0].avgPrice, costFee: target[0].costFee },
+    );
+    await tx
+      .update(portfolioHolding)
+      .set({ lots: merged.lots, avgPrice: merged.avgPrice, costFee: merged.costFee, updatedAt: new Date() })
+      .where(eq(portfolioHolding.id, target[0].id));
+    await tx.delete(portfolioHolding).where(eq(portfolioHolding.id, holding.id));
+  });
+
+  return NextResponse.json({ id: holding.id });
+}
+
+/** DELETE /api/portfolio?id= — hapus posisi + semua transaksi (user, symbol, broker). */
+export async function deletePortfolio(req: Request): Promise<NextResponse> {
+  const session = await getSession();
+  if (!session) return unauthenticatedResponse();
+
+  const limited = await enforceWriteRateLimit(req);
+  if (limited) return limited;
+
+  const { searchParams } = new URL(req.url);
+  const parsed = deleteHoldingSchema.safeParse({ id: searchParams.get("id") });
+  if (!parsed.success) {
+    return validationErrorResponse(
+      parsed.error.issues[0]?.message ?? "Data tidak valid.",
+    );
+  }
+  const userId = session.user.id;
 
   const existing = await authDb
     .select()
     .from(portfolioHolding)
     .where(
-      and(
-        eq(portfolioHolding.userId, session.user.id),
-        eq(portfolioHolding.symbol, symbol),
-      ),
+      and(eq(portfolioHolding.id, parsed.data.id), eq(portfolioHolding.userId, userId)),
     )
     .limit(1);
+  if (existing.length === 0) return notFoundResponse("Aset tidak ditemukan.");
+  const holding = existing[0];
 
-  if (existing.length > 0) {
-    // Upsert: simbol sama → gabung lot dan hitung ulang rata-rata.
-    const merged = mergeAverage(
-      existing[0].lots,
-      existing[0].avgPrice,
-      lots,
-      avgPrice,
-    );
-    const updated = await authDb
-      .update(portfolioHolding)
-      .set({ lots: merged.lots, avgPrice: merged.avgPrice, updatedAt: new Date() })
-      .where(eq(portfolioHolding.id, existing[0].id))
-      .returning({ id: portfolioHolding.id });
-    return NextResponse.json({ id: updated[0]?.id ?? existing[0].id }, { status: 200 });
-  }
-
-  const inserted = await authDb
-    .insert(portfolioHolding)
-    .values({
-      id: randomUUID(),
-      userId: session.user.id,
-      symbol,
-      lots,
-      avgPrice,
-    })
-    .returning({ id: portfolioHolding.id });
-
-  return NextResponse.json({ id: inserted[0]?.id ?? null }, { status: 201 });
-}
-
-export async function patchPortfolio(req: Request): Promise<NextResponse> {
-  const session = await getSession();
-  if (!session) return unauthenticatedResponse();
-
-  const limit = await rateLimit(req, WRITE_RATE_LIMIT);
-  if (!limit.ok) return rateLimitedResponse(limit.retryAfter);
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return validationErrorResponse("Body request tidak valid.");
-  }
-  const parsed = updateHoldingSchema.safeParse(parseJsonBody(body));
-  if (!parsed.success) {
-    return validationErrorResponse(
-      parsed.error.issues[0]?.message ?? "Data tidak valid.",
-    );
-  }
-
-  const { id, lots, avgPrice } = parsed.data;
-
-  // Filter userId dari sesi: user tidak boleh mengubah holding milik orang lain.
-  const updated = await authDb
-    .update(portfolioHolding)
-    .set({ lots, avgPrice, updatedAt: new Date() })
-    .where(
-      and(
-        eq(portfolioHolding.id, id),
-        eq(portfolioHolding.userId, session.user.id),
-      ),
-    )
-    .returning({ id: portfolioHolding.id });
-
-  if (updated.length === 0) {
-    return NextResponse.json({ error: "Aset tidak ditemukan." }, { status: 404 });
-  }
-  return NextResponse.json({ id: updated[0].id });
-}
-
-export async function deletePortfolio(req: Request): Promise<NextResponse> {
-  const session = await getSession();
-  if (!session) return unauthenticatedResponse();
-
-  const limit = await rateLimit(req, WRITE_RATE_LIMIT);
-  if (!limit.ok) return rateLimitedResponse(limit.retryAfter);
-
-  const { searchParams } = new URL(req.url);
-  const parsed = deleteHoldingSchema.safeParse({
-    id: searchParams.get("id"),
+  await authDb.transaction(async (tx) => {
+    await tx
+      .delete(portfolioTransaction)
+      .where(
+        and(
+          eq(portfolioTransaction.userId, userId),
+          eq(portfolioTransaction.symbol, holding.symbol),
+          eq(portfolioTransaction.brokerId, holding.brokerId),
+        ),
+      );
+    await tx.delete(portfolioHolding).where(eq(portfolioHolding.id, holding.id));
   });
-  if (!parsed.success) {
-    return validationErrorResponse(
-      parsed.error.issues[0]?.message ?? "Data tidak valid.",
-    );
-  }
 
-  const deleted = await authDb
-    .delete(portfolioHolding)
-    .where(
-      and(
-        eq(portfolioHolding.id, parsed.data.id),
-        eq(portfolioHolding.userId, session.user.id),
-      ),
-    )
-    .returning({ id: portfolioHolding.id });
-
-  if (deleted.length === 0) {
-    return NextResponse.json({ error: "Aset tidak ditemukan." }, { status: 404 });
-  }
-  return NextResponse.json({ id: deleted[0].id });
+  return NextResponse.json({ id: holding.id });
 }
