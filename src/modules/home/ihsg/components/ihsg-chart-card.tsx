@@ -3,7 +3,6 @@
 import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import MarketStatusBadge from "@/modules/home/ihsg/components/market-status-badge";
 import IHSGRechartsChart from "@/modules/home/ihsg/components/ihsg-recharts-chart";
 import { cn } from "@/lib/utils/cn";
 import { formatCompactId } from "@/lib/utils/format";
@@ -122,15 +121,10 @@ export default function IHSGChartCard({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              {/* Badge status sejajar kanan tulisan IHSG */}
               <div className="flex items-center gap-1.5">
                 <span className="text-lg font-semibold tracking-tight sm:text-xl">
                   IHSG
                 </span>
-                {quote?.marketState === "REGULAR" && (
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0" />
-                )}
-                <MarketStatusBadge />
               </div>
               <p className="truncate text-xs leading-snug text-muted sm:text-sm">
                 Indeks Harga Saham Gabungan

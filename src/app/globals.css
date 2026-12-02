@@ -172,6 +172,14 @@ button:disabled {
   animation: badge-text-out-up 280ms ease-in forwards;
 }
 
+/* Hormati prefers-reduced-motion: pergantian teks bar status jadi instan */
+@media (prefers-reduced-motion: reduce) {
+  .badge-text-up,
+  .badge-text-out-up {
+    animation: none;
+  }
+}
+
 ::selection {
   background: rgba(20, 184, 166, 0.24);
   color: var(--foreground);

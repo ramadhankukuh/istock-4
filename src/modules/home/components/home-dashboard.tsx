@@ -4,6 +4,7 @@ import React from "react";
 import { useModalBehavior } from "@/hooks/use-modal-behavior";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabBar } from "@/components/ui/tab-bar";
+import MarketStatusBar from "@/modules/home/ihsg/components/market-status-bar";
 import IHSGChartCard from "@/modules/home/ihsg/components/ihsg-chart-card";
 import MacroSlider from "@/modules/home/macro/components/macro-slider";
 import MacroHistoryPanel from "@/modules/home/macro/components/macro-history-panel";
@@ -138,6 +139,9 @@ export default function HomeDashboard() {
 
   return (
     <section className="space-y-6">
+      {/* Bar status market — full-bleed menempel di bawah header */}
+      <MarketStatusBar />
+
       {/* Chart IHSG */}
       <IHSGChartCard ihsg={indexSummary?.ihsgSummary} netForeign={netForeign} />
 

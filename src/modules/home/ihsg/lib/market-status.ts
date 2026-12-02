@@ -1,4 +1,5 @@
 import tradHolidays from "@/lib/data/trade-holidays.json";
+import { toWibDate } from "@/lib/utils/wib";
 
 export function getCountdown(
   now: Date,
@@ -6,37 +7,48 @@ export function getCountdown(
   targetMinute: number,
   label: string,
 ) {
-  const target = new Date(now);
+  const wib = toWibDate(now);
+  const target = new Date(wib);
   target.setHours(targetHour, targetMinute, 0, 0);
-  const diff = target.getTime() - now.getTime();
+  const diff = target.getTime() - wib.getTime();
   const h = Math.floor(diff / 1000 / 3600);
   const m = Math.floor((diff / 1000 / 60) % 60);
   const s = Math.floor((diff / 1000) % 60);
   return `${label}: ${h}j ${m}m ${s}d`;
 }
 
-export function isHoliday(date: Date): boolean {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const dateStr = `${year}-${month}-${day}`;
+function holidayDateStr(wib: Date): string {
+  const year = wib.getFullYear();
+  const month = String(wib.getMonth() + 1).padStart(2, "0");
+  const day = String(wib.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isHolidayWib(wib: Date): boolean {
+  const dateStr = holidayDateStr(wib);
   return tradHolidays.some((holiday) => holiday.date === dateStr);
 }
 
-export function getHolidayEvent(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const dateStr = `${year}-${month}-${day}`;
+export function isHoliday(date: Date): boolean {
+  return isHolidayWib(toWibDate(date));
+}
+
+function getHolidayEventWib(wib: Date): string {
+  const dateStr = holidayDateStr(wib);
   const holiday = tradHolidays.find((h) => h.date === dateStr);
   return holiday ? holiday.event : "Holiday";
 }
 
-export function getCountdownNextTradingDay(current: Date): string {
-  const nextDay = new Date(current);
+export function getHolidayEvent(date: Date): string {
+  return getHolidayEventWib(toWibDate(date));
+}
 
-  const day = current.getDay();
-  if (day >= 1 && day <= 5 && current.getHours() < 9 && !isHoliday(current)) {
+export function getCountdownNextTradingDay(current: Date): string {
+  const wib = toWibDate(current);
+  const nextDay = new Date(wib);
+
+  const day = wib.getDay();
+  if (day >= 1 && day <= 5 && wib.getHours() < 9 && !isHolidayWib(wib)) {
     nextDay.setHours(9, 0, 0, 0);
   } else {
     nextDay.setDate(nextDay.getDate() + 1);
@@ -45,13 +57,13 @@ export function getCountdownNextTradingDay(current: Date): string {
     while (
       nextDay.getDay() === 0 ||
       nextDay.getDay() === 6 ||
-      isHoliday(nextDay)
+      isHolidayWib(nextDay)
     ) {
       nextDay.setDate(nextDay.getDate() + 1);
     }
   }
 
-  const diff = nextDay.getTime() - current.getTime();
+  const diff = nextDay.getTime() - wib.getTime();
   const h = Math.floor(diff / 1000 / 3600);
   const m = Math.floor((diff / 1000 / 60) % 60);
   const s = Math.floor((diff / 1000) % 60);
@@ -66,9 +78,11 @@ export type MarketStatus = {
 };
 
 export function getMarketStatus(now: Date): MarketStatus {
-  const day = now.getDay();
-  const hour = now.getHours();
-  const minute = now.getMinutes();
+  // Jam bursa WIB (AGENTS §6.6); helper di bawah menerima Date asli & konversi sendiri.
+  const wib = toWibDate(now);
+  const day = wib.getDay();
+  const hour = wib.getHours();
+  const minute = wib.getMinutes();
   const time = hour * 60 + minute;
 
   let status = "";

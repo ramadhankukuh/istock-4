@@ -6,9 +6,19 @@ export type WIBParts = {
   minutes: number;
 };
 
-export function toWIB(date: Date): WIBParts {
+/**
+ * Date baru yang field lokalnya = jam dinding WIB (untuk getHours/getDay/setHours).
+ * ponytail: shift memakai tzOffset viewer; bila viewer melintasi transisi DST
+ * lokal hasil bisa meleset ±1 jam — naikkan ke Intl API bila jadi masalah.
+ */
+export function toWibDate(date: Date): Date {
   const utc = date.getTime() + date.getTimezoneOffset() * 60_000;
   const wib = new Date(utc + 7 * 3_600_000);
+  return wib;
+}
+
+export function toWIB(date: Date): WIBParts {
+  const wib = toWibDate(date);
   return {
     year: wib.getFullYear(),
     month: wib.getMonth(),
