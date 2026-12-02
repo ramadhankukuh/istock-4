@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TabContentSkeleton } from "@/modules/chart/components/chart-page-skeleton";
 import { PriceHeader } from "@/modules/chart/components/price-header";
 import { ChartPanel } from "@/modules/chart/components/chart-panel";
-import { AddToPortfolioButton } from "@/modules/portfolio";
+import { PortfolioSymbolSection } from "@/modules/portfolio";
 import { TabNav } from "@/modules/chart/components/tab-nav";
 import { KeystatsTab } from "@/modules/chart/components/tabs/keystats-tab";
 import { AnalysisTab } from "@/modules/chart/components/tabs/analysis-tab";
@@ -64,7 +64,7 @@ export default function ChartPage({ initialSymbol, initialTab }: Props) {
       {loading ? (
         <Skeleton className="h-12 w-full rounded-xl" />
       ) : (
-        <AddToPortfolioButton
+        <PortfolioSymbolSection
           symbol={symbol}
           price={data?.quote.price ?? null}
         />
