@@ -5,6 +5,7 @@ import { FormEvent, Suspense, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { markAuthHint } from "@/hooks/use-session-gate";
 import { useAuthRedirect } from "@/modules/auth/hooks/use-auth-redirect";
 import { useResendVerification } from "@/modules/auth/hooks/use-resend-verification";
 import { useTurnstile } from "@/modules/auth/hooks/use-turnstile";
@@ -59,6 +60,8 @@ function LoginPageContent() {
 
     setIsSubmitting(true);
     verification.clear();
+    // Hint sebelum request: bila berhasil, gating client tidak menampilkan prompt login sesaat.
+    markAuthHint();
     const { error: signInError } = await authClient.signIn.email({
       email: parsed.data.email,
       password: parsed.data.password,

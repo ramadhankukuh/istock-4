@@ -2,6 +2,7 @@
 
 import { Lock } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { useSessionGate } from "@/hooks/use-session-gate";
 import { PromptState } from "@/components/ui/prompt-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import SectionHeading from "@/components/ui/section-heading";
@@ -13,10 +14,11 @@ import { SwingScreenerPage } from "@/modules/explore/swing-screener/components/s
  * Data endpoint juga dijaga server (401 tanpa sesi).
  */
 export function SwingTradePreview() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session } = authClient.useSession();
+  const gate = useSessionGate();
   const isAuthenticated = !!session?.user;
 
-  if (isPending) {
+  if (gate === "loading") {
     return (
       <div className="space-y-4">
         <SectionHeading title="Swing Trade" showInfo={false} />
