@@ -87,7 +87,7 @@ payload tanpa mengubah kontrak response.
 | explore | `/explore` | `/api/explore`, `/api/screener/swing` (wajib login — 401 tanpa sesi) | `swingScreener`, `swingScreener:names` |
 | chart | `/chart` | `/api/stock-search`, `/api/chart`, `/api/chart/intraday`, `/api/chart/hourly` | `stockSearch:<QUERY_UPPER>`, `chartIntraday:<CODE>`, `chartHourly:<CODE>` |
 | auth | `/login`, `/signup`, `/forgot-password`, `/reset-password/<token>`, `/verify-email/<token>` | `/api/auth/*` (Better Auth + captcha Turnstile) | rate limit di tabel `rate_limit` DB auth |
-| portfolio | `/portfolio` | `/api/portfolio` (GET/POST/PATCH/DELETE, wajib login — 401 tanpa sesi; harga baca `stockSummary`) | `stockSummary` (baca), rate limit `rl:portfolio:<ip>:<window>` |
+| portfolio | `/portfolio` | `/api/portfolio` (GET/POST buy/PATCH/DELETE), `/api/portfolio/sell` (POST), `/api/portfolio/brokers` (GET/POST/PATCH/DELETE), `/api/portfolio/transactions` (GET — semua wajib login, 401 tanpa sesi; harga baca `stockSummary`) | `stockSummary` (baca), rate limit `rl:portfolio:<ip>:<window>` |
 | foreign flow | `/tools/foreign-flow` | `/api/net-foreign` | `netForeign` |
 | konglomerasi | `/tools/konglo-tracker` | `/api/konglo` | `kongloData` |
 | news | `/` | `/api/news` | `newsItems` |
@@ -101,5 +101,15 @@ payload tanpa mengubah kontrak response.
 `lib/server/require-session.ts` (401 tanpa sesi). Redis adalah cache baca;
 Turso candle DB (`TURSO_*`) menyimpan histori screener, dan DB auth terpisah
 (`AUTH_TURSO_*`) menyimpan user, sesi, akun, verifikasi, rate limit Better Auth,
-serta tabel `portfolio_holding` per user via Drizzle (`lib/db/schema/`).
+serta tabel portfolio per user via Drizzle (`lib/db/schema/`).
 Key Redis dan response adalah kontrak.
+
+### Tabel portfolio (DB auth)
+
+`portfolio_broker` (maks 20 per user, unique `(user_id, name_key)`, fee beli/jual
+dalam persen), `portfolio_holding` (posisi per `(user_id, symbol, broker_id)`,
+kolom `cost_fee` = akumulasi fee beli posisi, FK broker `restrict`), dan
+`portfolio_transaction` (riwayat BUY/SELL: snapshot `broker_name`, nominal
+`fee_amount`, `avg_price_at_sell` + `realized_pnl` bersih fee hanya untuk SELL,
+FK broker `set null`). Satu posisi = satu broker; jual sampai 0 lot menghapus
+baris posisi (riwayat tetap).

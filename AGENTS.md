@@ -85,7 +85,7 @@ docs/                           dokumentasi (jangan taruh doc di root)
 | `home` | `/` | Dashboard Home. Sub-modul: `ihsg`, `macro`, `top-movers`, `breadth`, `sector`, `uma-suspend`, `news`. Container: `home/components/home-dashboard.tsx`; hook & service level halaman di `home/hooks/` + `home/services/`; tipe bersama di `home/types.ts` |
 | `explore` | `/explore` | Sub-modul: `global-market` (Global/Komoditas/Mata Uang) dan `swing-screener` (Public API: `index.ts` → `SwingTradePreview`) |
 | `chart` | `/chart` | Detail saham (6 tab) |
-| `portfolio` | `/portfolio` | Public API: `index.ts` → `PortfolioPage`, `AddToPortfolioButton` |
+| `portfolio` | `/portfolio` | Public API: `index.ts` → `PortfolioPage`, `PortfolioSymbolSection` |
 | `tools` | `/tools` + `/tools/<slug>` | `registry.ts` (daftar tool), `ToolHeaderCard`, `ToolPageLayout`; Public API: `index.ts`. Sub-folder per tool: `foreign-flow`, `konglo-tracker`, `uw-tracker`, dan 7 kalkulator |
 | `auth` | `/login`, `/signup`, `/forgot-password`, `/reset-password/<token>`, `/verify-email/<token>` | Semua memakai `AuthSplitLayout` (berisi `AuthHeader`). Lihat bagian 8.2 |
 | `legal` | `/kebijakan-privasi`, `/syarat-ketentuan` | `legal-page.tsx` + `data/` |

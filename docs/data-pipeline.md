@@ -31,9 +31,19 @@ Ingest screener harus selesai sebelum publish. Semua endpoint cron memakai
 | `rl:<prefix>:<ip>:<window>` | rate-limit window (`rl:portfolio:*` dipakai tulis `/api/portfolio`) |
 
 Tabel Turso DB **auth** (`AUTH_TURSO_*`, terpisah dari DB candle): `user`,
-`session`, `account`, `verification`, `rate_limit` (schema Better Auth) dan
-`portfolio_holding` (saham IDX per user, unique `(user_id, symbol)`).
-Di-push dengan `npm run db:push` memakai `drizzle.config.ts`.
+`session`, `account`, `verification`, `rate_limit` (schema Better Auth),
+`portfolio_broker` (maks 20 per user, unique `(user_id, name_key)`),
+`portfolio_holding` (posisi per `(user_id, symbol, broker_id)`, kolom
+`cost_fee`) dan `portfolio_transaction` (riwayat BUY/SELL + realized P/L).
+
+Migrasi portfolio multi-broker (`drizzle/0000_safe_mandroid.sql`, diedit manual
+jadi inkremental + backfill): 1) buat `portfolio_broker`, 2) buat 1 broker
+**"Lainnya"** (fee 0, id `broker_lainnya_<user_id>`) untuk setiap user yang
+punya baris `portfolio_holding`, 3) rebuild `portfolio_holding` (isi
+`broker_id`, `cost_fee = 0`, ganti unique ke `(user_id, symbol, broker_id)`),
+4) buat `portfolio_transaction`. Jalankan manual ke Turso auth DB
+(review dulu — jangan `db:push` ke production); "Lainnya" memakai 1 dari 20
+slot broker dan bisa direname/hapus lewat setting broker.
 
 Tabel Turso DB **candle** `candles` menyimpan candle OHLCV per ticker dan tanggal trading
 (`ticker`, `date`, `open`, `high`, `low`, `close`, `volume`, `value`,
