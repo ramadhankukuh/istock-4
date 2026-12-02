@@ -425,7 +425,6 @@ Masalah fungsional yang diketahui (jangan “diam-diam diperbaiki”; tanyakan u
 
 - `/api/ipo-performance` **tidak ada**, padahal dipanggil FE (bagian Performa IPO di UW Tracker). Ditunda oleh user.
 - `trade-holidays.json` berakhir 2026-12-31; diisi manual oleh user.
-- Status pasar di `modules/home/ihsg/lib/market-status.ts` memakai jam **browser**, bukan WIB.
 - Di lebar 768–1023px header mobile dan desktop tampil bersamaan (`md:block` vs `lg:hidden` di `site-shell.tsx`).
 - Judul/badge “2016–2026” di panel makro hard-coded untuk semua indikator.
 - `stock-summary`, `index-summary`, `konglo` (cron) tidak punya guard hari bursa.
