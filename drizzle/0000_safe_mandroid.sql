@@ -25,8 +25,8 @@ CREATE TABLE `portfolio_broker` (
 CREATE UNIQUE INDEX `portfolio_broker_user_name_key_idx` ON `portfolio_broker` (`user_id`,`name_key`);--> statement-breakpoint
 INSERT INTO `portfolio_broker` (`id`, `user_id`, `name`, `name_key`, `buy_fee_percent`, `sell_fee_percent`, `created_at`, `updated_at`)
 SELECT
-	('broker_lainnya_' || `user_id`),
-	`user_id`,
+	('broker_lainnya_' || `user`.`id`),
+	`user`.`id`,
 	'Lainnya',
 	'lainnya',
 	0,
@@ -34,7 +34,7 @@ SELECT
 	unixepoch(),
 	unixepoch()
 FROM `user`
-WHERE `id` IN (SELECT DISTINCT `user_id` FROM `portfolio_holding`);--> statement-breakpoint
+WHERE `user`.`id` IN (SELECT DISTINCT `user_id` FROM `portfolio_holding`);--> statement-breakpoint
 CREATE TABLE `portfolio_holding_new` (
 	`id` text PRIMARY KEY NOT NULL,
 	`user_id` text NOT NULL,
