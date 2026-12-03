@@ -17,4 +17,5 @@ export const REDIS_KEYS = {
   swingScreener: "swingScreener",
   swingScreenerNames: "swingScreener:names",
   idxLatestTradingSummary: "idx:latest-trading-summary",
+  marketLive: "marketLive",
 } as const;

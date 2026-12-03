@@ -18,6 +18,9 @@ import { NewsSection } from "@/modules/home/news";
 import { useMacroHistory } from "@/modules/home/macro/hooks/use-macro-history";
 import { useMacro } from "@/modules/home/macro/hooks/use-macro";
 import { useStockSummary } from "@/modules/home/top-movers/hooks/use-stock-summary";
+import { useMarketLive } from "@/modules/home/live/hooks/use-market-live";
+import { mapLiveMoversToBoards } from "@/modules/home/live/lib/movers-to-boards";
+import { countBreadth } from "@/modules/home/breadth/lib/count-breadth";
 import { useIndexSummary } from "@/modules/home/hooks/use-index-summary";
 import { generateLeaderboards } from "@/modules/home/top-movers/lib/stock-summary-leaderboards";
 import type { StockSummaryItem } from "@/modules/home/types";
@@ -47,6 +50,7 @@ export default function HomeDashboard() {
     isLoading: summaryLoading,
     error: summaryError,
   } = useStockSummary();
+  const { marketLive } = useMarketLive();
   const {
     indexSummary,
     isLoading: indexLoading,
@@ -66,10 +70,13 @@ export default function HomeDashboard() {
   useModalBehavior(isMacroModalOpen, () => setIsMacroModalOpen(false));
 
   const leaderboards = React.useMemo(() => {
-    return stockSummary
+    const redisBoards = stockSummary
       ? generateLeaderboards(stockSummary.items as StockSummaryItem[])
       : null;
-  }, [stockSummary]);
+    // Saat live, 4 board realtime dari TradingView; sisanya tetap Redis.
+    if (!redisBoards || !marketLive?.live) return redisBoards;
+    return { ...redisBoards, ...mapLiveMoversToBoards(marketLive.movers) };
+  }, [stockSummary, marketLive]);
 
   const summaryTabs = React.useMemo(
     () =>
@@ -182,7 +189,11 @@ export default function HomeDashboard() {
       <div className="space-y-3">
         <SectionHeading
           title="Top Movers"
-          updatedAt={stockSummary?.lastUpdateFormatted}
+          updatedAt={
+            marketLive?.live
+              ? marketLive.fetchedAtFormatted
+              : stockSummary?.lastUpdateFormatted
+          }
         />
 
         {summaryLoading ? (
@@ -292,7 +303,13 @@ export default function HomeDashboard() {
 
       {/* Stock Breadth */}
       {stockSummary ? (
-        <StockBreadthBoard items={stockSummary.items as StockSummaryItem[]} />
+        marketLive?.live ? (
+          <StockBreadthBoard counts={marketLive.breadth} />
+        ) : (
+          <StockBreadthBoard
+            counts={countBreadth(stockSummary.items as StockSummaryItem[])}
+          />
+        )
       ) : null}
 
       {/* UMA, Suspend, Unsuspend */}

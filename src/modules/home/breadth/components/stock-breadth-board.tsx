@@ -1,24 +1,18 @@
 "use client";
 
 import { formatNumber } from "@/lib/utils/format";
-import type { StockSummaryItem } from "@/modules/home/types";
+import type { BreadthCounts } from "../lib/count-breadth";
 
 export default function StockBreadthBoard({
-  items,
+  counts,
 }: {
-  items: StockSummaryItem[];
+  counts: BreadthCounts;
 }) {
-  let advancing = 0;
-  let unchanged = 0;
-  let declining = 0;
+  const advancing = counts.advancing;
+  const unchanged = counts.unchanged;
+  const declining = counts.declining;
 
-  for (const item of items) {
-    if (item.changePct > 0) advancing++;
-    else if (item.changePct < 0) declining++;
-    else unchanged++;
-  }
-
-  const totalStocks = items.length;
+  const totalStocks = counts.total;
   const safePct = (val: number) =>
     totalStocks > 0 ? (val / totalStocks) * 100 : 0;
 

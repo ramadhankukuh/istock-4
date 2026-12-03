@@ -27,6 +27,7 @@ Ingest screener harus selesai sebelum publish. Semua endpoint cron memakai
 | `stockInfoUma:<n>`, `stockInfoSuspend:<n>:<type|all>` | 60 detik |
 | `swingScreener` | 3 hari |
 | `idx:latest-trading-summary` | 2 hari |
+| `marketLive` | 30 detik |
 | `indexSummary`, `stockSummary`, `netForeign`, `kongloData`, `swingScreener:names` | tanpa TTL |
 | `rl:<prefix>:<ip>:<window>` | rate-limit window (`rl:portfolio:*` dipakai tulis `/api/portfolio`) |
 
@@ -66,3 +67,11 @@ kualitas setup berubah mengikuti kondisi pasar. Perbarui
 `stock-summary/update` membaca cache `idx:latest-trading-summary` yang diisi
 oleh `screener/swing/update`. `net-foreign/update` membaca candle yang di-upsert
 oleh `screener/swing/update`; urutan jam cron tersebut tidak boleh dibalik.
+
+`/api/market-live` tidak memakai cron: saat sesi IDX buka FE memanggilnya
+(polling ±60 detik), server menembak worker TradingView milik user (URL di
+`modules/home/live/constants.ts`, endpoint `/dashboard` + `/summary`) dan
+menyimpan hasil ke `marketLive` 30 detik. Selalu HTTP 200; `live: false`
+berarti FE fallback ke `stockSummary` (Redis). Rate-limit `rl:market-live`
+30/60 detik per IP. Tidak pernah menulis data TradingView ke `stockSummary`
+atau `idx:latest-trading-summary`.

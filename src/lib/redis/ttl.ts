@@ -8,4 +8,5 @@ export const REDIS_TTL = {
   stockInfo: 60,
   swingScreener: 3 * 24 * 60 * 60,
   idxLatestTradingSummary: 2 * 24 * 60 * 60,
+  marketLive: 30,
 } as const;

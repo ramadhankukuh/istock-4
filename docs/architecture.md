@@ -14,7 +14,7 @@ docs/                    dokumentasi operasional
 
 ```text
 src/modules/
-├─ home/            halaman "/" (ihsg, macro, top-movers, breadth, sector, uma-suspend, news)
+├─ home/            halaman "/" (ihsg, macro, top-movers, breadth, sector, uma-suspend, news, live)
 ├─ explore/         halaman "/explore" (global-market, swing-screener)
 ├─ chart/           halaman "/chart"
 ├─ portfolio/       halaman "/portfolio"
@@ -83,7 +83,7 @@ payload tanpa mengubah kontrak response.
 
 | Fitur | Halaman | API utama | Redis key |
 |---|---|---|---|
-| market overview | `/` | `/api/ihsg`, `/api/macro`, `/api/news`, `/api/stock-summary`, `/api/index-summary`, `/api/stock-info/*` | `ihsgData`, `macroIndicators`, `newsItems`, `stockSummary`, `indexSummary`, `stockInfoUma:<n>`, `stockInfoSuspend:<n>:<type|all>` |
+| market overview | `/` | `/api/ihsg`, `/api/macro`, `/api/news`, `/api/stock-summary`, `/api/index-summary`, `/api/stock-info/*`, `/api/market-live` (realtime saat sesi buka; URL worker di `modules/home/live/constants.ts`) | `ihsgData`, `macroIndicators`, `newsItems`, `stockSummary`, `indexSummary`, `stockInfoUma:<n>`, `stockInfoSuspend:<n>:<type|all>`, `marketLive` |
 | explore | `/explore` | `/api/explore`, `/api/screener/swing` (wajib login — 401 tanpa sesi) | `swingScreener`, `swingScreener:names` |
 | chart | `/chart` | `/api/stock-search`, `/api/chart`, `/api/chart/intraday`, `/api/chart/hourly` | `stockSearch:<QUERY_UPPER>`, `chartIntraday:<CODE>`, `chartHourly:<CODE>` |
 | auth | `/login`, `/signup`, `/forgot-password`, `/reset-password/<token>`, `/verify-email/<token>` | `/api/auth/*` (Better Auth + captcha Turnstile) | rate limit di tabel `rate_limit` DB auth |
